@@ -464,6 +464,7 @@ h4,
   pointer-events: none;
   transform: translate3d(0, 0, 0) scale(1.02);
   backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
   will-change: transform;
 }
 
