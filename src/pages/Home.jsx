@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { motion as Motion } from 'framer-motion';
+import React, { useState, useRef } from 'react';
+import { motion as Motion, useScroll, useTransform } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import heroVideo from '../../49816-458438881.mp4';
 import {
@@ -17,51 +17,63 @@ import {
   Printer,
   LayoutDashboard,
   Lock,
-  Copy,
 } from 'lucide-react';
 
-const HeroSection = () => (
-  <section id="home" className="hero-container" style={{ scrollMarginTop: '0px' }}>
-    <video
-      className="hero-bg-video"
-      autoPlay
-      loop
-      muted
-      playsInline
-      aria-hidden="true"
-    >
-      <source src={heroVideo} type="video/mp4" />
-    </video>
-    <div className="hero-overlay" />
+const EASE_OUT = [0.16, 1, 0.3, 1];
+const VIEWPORT = { once: true, amount: 0.16 };
 
-    <div className="hero-inner">
-      <Motion.div
-        initial={{ opacity: 0, y: 18 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.65, ease: [0.16, 1, 0.3, 1] }}
-        className="hero-content"
+const HeroSection = () => {
+  const heroRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: heroRef,
+    offset: ['start start', 'end start'],
+  });
+  const contentY = useTransform(scrollYProgress, [0, 1], [0, 38]);
+  const contentOpacity = useTransform(scrollYProgress, [0, 0.75], [1, 0.15]);
+
+  return (
+    <section ref={heroRef} id="home" className="hero-container" style={{ scrollMarginTop: '0px' }}>
+      <video
+        className="hero-bg-video"
+        autoPlay
+        loop
+        muted
+        playsInline
+        aria-hidden="true"
       >
-        <h1 className="hero-title">
-          Run Your Clinic <br />
-          <span className="teal-text">Without Friction.</span>
-        </h1>
-        <p className="hero-subtitle">
-          Cloud-ready front-desk software for patient intake, doctor scheduling, and printable INR billing—built for modern hospitals.
-        </p>
+        <source src={heroVideo} type="video/mp4" />
+      </video>
+      <div className="hero-overlay" />
 
-        <div className="hero-actions">
-          <a href="#contact" className="hero-btn-primary">
-            <span>Contact Sales</span>
-            <ArrowRight size={16} strokeWidth={2.5} />
-          </a>
-          <a href="#services" className="hero-btn-secondary">
-            Explore Platform
-          </a>
-        </div>
+      <Motion.div className="hero-inner" style={{ y: contentY, opacity: contentOpacity }}>
+        <Motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.7, ease: EASE_OUT }}
+          className="hero-content"
+        >
+          <h1 className="hero-title">
+            Run Your Clinic <br />
+            <span className="teal-text">Without Friction.</span>
+          </h1>
+          <p className="hero-subtitle">
+            Cloud-ready front-desk software for patient intake, doctor scheduling, and printable INR billing—built for modern hospitals.
+          </p>
+
+          <div className="hero-actions">
+            <a href="#contact" className="hero-btn-primary">
+              <span>Book Demo</span>
+              <ArrowRight size={16} strokeWidth={2.5} />
+            </a>
+            <a href="#services" className="hero-btn-secondary">
+              Explore Platform
+            </a>
+          </div>
+        </Motion.div>
       </Motion.div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};
 
 const WORKFLOW_PILLARS = [
   {
@@ -136,15 +148,16 @@ const AboutSection = () => (
           </div>
         </Motion.div>
 
-        <Motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-60px' }}
-          transition={{ duration: 0.55, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-          className="pillar-grid"
-        >
-          {WORKFLOW_PILLARS.map((item) => (
-            <div key={item.step} className="minimal-card pillar-card">
+        <div className="pillar-grid">
+          {WORKFLOW_PILLARS.map((item, idx) => (
+            <Motion.div
+              key={item.step}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={VIEWPORT}
+              transition={{ duration: 0.48, delay: idx * 0.07, ease: EASE_OUT }}
+              className="minimal-card pillar-card"
+            >
               <div className="pillar-card-top">
                 <div className="icon-chip">
                   <item.icon size={18} />
@@ -153,9 +166,9 @@ const AboutSection = () => (
               </div>
               <h3 className="pillar-title">{item.title}</h3>
               <p className="pillar-desc">{item.desc}</p>
-            </div>
+            </Motion.div>
           ))}
-        </Motion.div>
+        </div>
       </div>
     </div>
   </section>
@@ -195,13 +208,19 @@ const SERVICE_ITEMS = [
 const Services = () => (
   <section id="services" className="site-section" style={{ scrollMarginTop: '80px' }}>
     <div className="site-container">
-      <div className="section-header">
+      <Motion.div
+        initial={{ opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={VIEWPORT}
+        transition={{ duration: 0.5, ease: EASE_OUT }}
+        className="section-header"
+      >
         <span className="section-eyebrow">Platform Modules</span>
         <h2 className="section-title">Everything Your Front Desk Needs</h2>
         <p className="section-lead">
           Modular SaaS workflows designed for Indian clinics—fast to learn, accurate under pressure, and ready to print.
         </p>
-      </div>
+      </Motion.div>
 
       <div className="cards-grid-4">
         {SERVICE_ITEMS.map((service, idx) => (
@@ -267,17 +286,29 @@ const PLANS = [
 const PlansSection = () => (
   <section id="plans" className="site-section site-section-alt" style={{ scrollMarginTop: '80px' }}>
     <div className="site-container">
-      <div className="section-header">
+      <Motion.div
+        initial={{ opacity: 0, y: 18 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={VIEWPORT}
+        transition={{ duration: 0.5, ease: EASE_OUT }}
+        className="section-header"
+      >
         <span className="section-eyebrow">Subscription Plans</span>
         <h2 className="section-title">
           Pricing <span className="teal-text">Launching Soon</span>
         </h2>
         <p className="section-lead">
-          SaaS plans are currently being finalized for upcoming hospital pilots. Try the full front-desk demo free in the meantime.
+          SaaS plans are currently being finalized for upcoming hospital rollouts. Contact our team for early onboarding.
         </p>
-      </div>
+      </Motion.div>
 
-      <div className="plans-lock-wrap">
+      <Motion.div
+        initial={{ opacity: 0, y: 20, scale: 0.985 }}
+        whileInView={{ opacity: 1, y: 0, scale: 1 }}
+        viewport={VIEWPORT}
+        transition={{ duration: 0.55, ease: EASE_OUT }}
+        className="plans-lock-wrap"
+      >
         <div className="plans-grid plans-grid-blurred" aria-hidden="true">
           {PLANS.map((plan) => (
             <div
@@ -325,13 +356,13 @@ const PlansSection = () => (
             </p>
             <div className="plans-lock-actions">
               <a href="#contact" className="plan-btn-primary">
-                <span>Contact Sales</span>
+                <span>Book Demo</span>
                 <ArrowRight size={15} />
               </a>
             </div>
           </div>
         </div>
-      </div>
+      </Motion.div>
     </div>
   </section>
 );
@@ -339,8 +370,8 @@ const PlansSection = () => (
 const CONTACT_ITEMS = [
   {
     icon: Mail,
-    val: 'support@carenexxa.com',
-    href: 'mailto:support@carenexxa.com',
+    val: 'connect@carenexxa.com',
+    href: 'mailto:connect@carenexxa.com',
   },
   {
     icon: MapPin,
@@ -358,17 +389,6 @@ const CONTACT_ITEMS = [
 const ContactSection = () => {
   const [form, setForm] = useState({ name: '', email: '', phone: '', message: '' });
   const [status, setStatus] = useState({ type: '', text: '' });
-  const [copiedEmail, setCopiedEmail] = useState(false);
-
-  const handleCopyEmail = async () => {
-    try {
-      await navigator.clipboard.writeText('support@carenexxa.com');
-      setCopiedEmail(true);
-      setTimeout(() => setCopiedEmail(false), 2000);
-    } catch {
-      // Clipboard unavailable in restricted browser context
-    }
-  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -390,10 +410,10 @@ const ContactSection = () => {
     const body = encodeURIComponent(
       `Name: ${trimmedName}\nEmail: ${trimmedEmail}\nPhone: ${form.phone.trim() || 'Not provided'}\n\nMessage:\n${trimmedMessage}`
     );
-    window.location.href = `mailto:support@carenexxa.com?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:connect@carenexxa.com?subject=${subject}&body=${body}`;
     setStatus({
       type: 'success',
-      text: 'Email draft prepared for support@carenexxa.com. If your mail app did not open, copy our email address below.',
+      text: 'Opening your email app addressed to connect@carenexxa.com.',
     });
   };
 
@@ -402,7 +422,13 @@ const ContactSection = () => {
       <div className="site-container">
         <div className="support-contact-grid">
           {/* Left Column: Heading + Bottom-Aligned Contact Info */}
-          <div className="support-contact-left">
+          <Motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={VIEWPORT}
+            transition={{ duration: 0.55, ease: EASE_OUT }}
+            className="support-contact-left"
+          >
             <div>
               <h2 className="support-contact-title">
                 Talk to our <br />
@@ -429,10 +455,16 @@ const ContactSection = () => {
                 </a>
               ))}
             </div>
-          </div>
+          </Motion.div>
 
           {/* Right Column: Soft Gray Card with White Inputs */}
-          <div className="support-form-card">
+          <Motion.div
+            initial={{ opacity: 0, y: 22 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={VIEWPORT}
+            transition={{ duration: 0.55, delay: 0.08, ease: EASE_OUT }}
+            className="support-form-card"
+          >
             <form onSubmit={handleSubmit} className="support-form" noValidate>
               <div className="support-field">
                 <label htmlFor="contact-name">Full Name</label>
@@ -498,13 +530,9 @@ const ContactSection = () => {
                   <span>Send Message</span>
                   <ArrowRight size={15} strokeWidth={2.25} />
                 </button>
-                <button type="button" onClick={handleCopyEmail} className="support-copy-btn">
-                  {copiedEmail ? <Check size={14} /> : <Copy size={14} />}
-                  <span>{copiedEmail ? 'Copied Email' : 'Copy support@carenexxa.com'}</span>
-                </button>
               </div>
             </form>
-          </div>
+          </Motion.div>
         </div>
       </div>
     </section>
@@ -521,21 +549,27 @@ const Home = () => (
 
     <footer className="site-footer">
       <div className="site-container">
-        <div className="footer-cta-banner">
+        <Motion.div
+          initial={{ opacity: 0, y: 18 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={VIEWPORT}
+          transition={{ duration: 0.5, ease: EASE_OUT }}
+          className="footer-cta-banner"
+        >
           <div>
             <h3>Ready to modernize your hospital front desk?</h3>
             <p>Streamline patient registration, doctor scheduling, and printable INR billing in one SaaS workspace.</p>
           </div>
           <div className="footer-cta-actions">
             <a href="#contact" className="plan-btn-primary">
-              <span>Contact Sales</span>
+              <span>Book Demo</span>
               <ArrowRight size={15} />
             </a>
             <Link to="/bill" className="plan-btn-secondary">
               <span>Sample A4 Invoice</span>
             </Link>
           </div>
-        </div>
+        </Motion.div>
 
         <div className="footer-grid">
           <div className="footer-brand-col">
@@ -547,7 +581,7 @@ const Home = () => (
               Calm, dependable front-desk operations—from single-pass patient intake to printable INR invoices.
             </p>
             <div className="footer-contact-mini">
-              <a href="mailto:support@carenexxa.com">support@carenexxa.com</a>
+              <a href="mailto:connect@carenexxa.com">connect@carenexxa.com</a>
               <span>·</span>
               <a href="tel:+918767878004">+91 87 67 87 8004</a>
             </div>

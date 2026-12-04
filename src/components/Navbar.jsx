@@ -8,7 +8,7 @@ const NAV_LINKS = [
   { name: 'About', path: '/', hash: '#about', sectionId: 'about' },
   { name: 'Services', path: '/', hash: '#services', sectionId: 'services' },
   { name: 'Plans', path: '/', hash: '#plans', sectionId: 'plans' },
-  { name: 'Contact', path: '/', hash: '#contact', sectionId: 'contact' },
+  { name: 'Contact Us', path: '/', hash: '#contact', sectionId: 'contact' },
 ];
 
 const HIDDEN_ROUTES = ['/bill'];
@@ -144,7 +144,7 @@ const Navbar = () => {
               onClick={(e) => handleLinkClick(e, NAV_LINKS[4])}
               className="minimal-nav-cta"
             >
-              Contact Us
+              Book Demo
             </a>
           </div>
 
@@ -192,7 +192,7 @@ const Navbar = () => {
                   onClick={(e) => handleLinkClick(e, NAV_LINKS[4])}
                   className="minimal-mobile-cta"
                 >
-                  Contact Us
+                  Book Demo
                 </a>
               </div>
             </Motion.div>

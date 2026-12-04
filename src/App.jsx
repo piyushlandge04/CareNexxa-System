@@ -1,7 +1,13 @@
 import React, { Suspense, lazy, useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
-import { motion as Motion, AnimatePresence } from 'framer-motion';
+import {
+  motion as Motion,
+  AnimatePresence,
+  MotionConfig,
+  useScroll,
+  useSpring,
+} from 'framer-motion';
 
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
@@ -18,6 +24,58 @@ const ScrollToTopOnRouteChange = () => {
   }, [pathname, hash]);
 
   return null;
+};
+
+const SmoothAnchorScroll = () => {
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    if (pathname !== '/') return undefined;
+
+    const handleAnchorClick = (e) => {
+      if (e.defaultPrevented) return;
+      const anchor = e.target.closest('a[href^="#"]');
+      if (!anchor) return;
+
+      const href = anchor.getAttribute('href');
+      if (!href || href === '#') return;
+
+      const id = href.slice(1);
+      if (id === 'home') {
+        e.preventDefault();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        window.history.replaceState(null, '', '/');
+        return;
+      }
+
+      const target = document.getElementById(id);
+      if (target) {
+        e.preventDefault();
+        const top = target.getBoundingClientRect().top + window.scrollY - 76;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        window.history.pushState(null, '', `/#${id}`);
+      }
+    };
+
+    document.addEventListener('click', handleAnchorClick);
+    return () => document.removeEventListener('click', handleAnchorClick);
+  }, [pathname]);
+
+  return null;
+};
+
+const ScrollProgressBar = () => {
+  const location = useLocation();
+  const { scrollYProgress } = useScroll();
+  const scaleX = useSpring(scrollYProgress, {
+    stiffness: 220,
+    damping: 32,
+    restDelta: 0.001,
+  });
+
+  if (location.pathname === '/bill') return null;
+
+  return <Motion.div className="scroll-progress-bar no-print" style={{ scaleX }} aria-hidden="true" />;
 };
 
 const BackToTop = () => {
@@ -42,9 +100,11 @@ const BackToTop = () => {
     <AnimatePresence>
       {isVisible && (
         <Motion.button
-          initial={{ opacity: 0, scale: 0.8, y: 20 }}
+          initial={{ opacity: 0, scale: 0.85, y: 16 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
-          exit={{ opacity: 0, scale: 0.8, y: 20 }}
+          exit={{ opacity: 0, scale: 0.85, y: 16 }}
+          whileHover={{ y: -2 }}
+          whileTap={{ scale: 0.94 }}
           onClick={scrollToTop}
           aria-label="Back to top"
           className="glass"
@@ -80,18 +140,22 @@ const RouteFallback = () => (
 
 function App() {
   return (
-    <Router>
-      <ScrollToTopOnRouteChange />
-      <Navbar />
-      <BackToTop />
-      <Suspense fallback={<RouteFallback />}>
-        <Routes>
-          <Route path="/" element={<Home key="home" />} />
-          <Route path="/bill" element={<HospitalBill key="bill" />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Suspense>
-    </Router>
+    <MotionConfig reducedMotion="user">
+      <Router>
+        <ScrollToTopOnRouteChange />
+        <SmoothAnchorScroll />
+        <ScrollProgressBar />
+        <Navbar />
+        <BackToTop />
+        <Suspense fallback={<RouteFallback />}>
+          <Routes>
+            <Route path="/" element={<Home key="home" />} />
+            <Route path="/bill" element={<HospitalBill key="bill" />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Suspense>
+      </Router>
+    </MotionConfig>
   );
 }
 
