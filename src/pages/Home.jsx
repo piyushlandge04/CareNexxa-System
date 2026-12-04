@@ -1,7 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { motion as Motion, useScroll, useTransform } from 'framer-motion';
 import { Link } from 'react-router-dom';
-import heroVideo from '../../49816-458438881.mp4';
 import {
   Activity,
   ShieldCheck,
@@ -35,13 +34,15 @@ const HeroSection = () => {
     <section ref={heroRef} id="home" className="hero-container" style={{ scrollMarginTop: '0px' }}>
       <video
         className="hero-bg-video"
+        poster="/videos/hero-poster.jpg"
+        preload="auto"
         autoPlay
         loop
         muted
         playsInline
         aria-hidden="true"
       >
-        <source src={heroVideo} type="video/mp4" />
+        <source src="/videos/hero-bg.mp4" type="video/mp4" />
       </video>
       <div className="hero-overlay" />
 

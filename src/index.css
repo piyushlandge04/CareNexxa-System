@@ -365,6 +365,7 @@ h4,
   display: flex;
   align-items: flex-end;
   text-align: left;
+  background: url('/videos/hero-poster.jpg') center / cover no-repeat;
 }
 
 .hero-inner {
