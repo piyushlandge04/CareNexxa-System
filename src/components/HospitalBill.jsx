@@ -1,210 +1,189 @@
 import React from 'react';
-import { Activity, Printer, Download } from 'lucide-react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { Activity, ArrowLeft, Printer } from 'lucide-react';
+import { findInvoiceById, formatINR, formatISTDate, loadDemoState } from '../utils/demoStore';
 
-const HospitalBill = ({
-  hospitalName = "City General Hospital",
-  hospitalAddress = "402 Medical Square, Health City Avenue, West Bengal",
-  hospitalPhone = "+91 33 2456 7890",
-  hospitalEmail = "billing@citygen.com",
-  invoiceNo = "HOSP-2026-001",
-  date = "08-Apr-2026",
-  patientId = "P12345",
-  patientName = "Rahul Sharma",
-  ageGender = "28 / Male",
-  doctor = "Dr. Anita Desai",
-  department = "Cardiology",
-  admissionDate = "05-Apr-2026",
-  dischargeDate = "08-Apr-2026",
-  billItems = [
-    { sr: 1, desc: "Consultation Fee", qty: 1, rate: 500, amt: 500 },
-    { sr: 2, desc: "Room Charges", qty: 2, rate: 2000, amt: 4000 },
-    { sr: 3, desc: "Lab Tests", qty: 1, rate: 1500, amt: 1500 },
-    { sr: 4, desc: "Medicines", qty: 1, rate: 800, amt: 800 },
-    { sr: 5, desc: "Nursing Charges", qty: 1, rate: 1000, amt: 1000 },
+const SAMPLE_INVOICE = {
+  invoiceNo: 'HOSP-2026-001',
+  date: '08 Apr 2026',
+  patientId: 'PAT-1001',
+  patientName: 'Demo Patient A',
+  ageGender: '28 / Male',
+  doctor: 'Demo Doctor A',
+  department: 'General Medicine',
+  items: [
+    { sr: 1, desc: 'Consultation Fee', qty: 1, rate: 500, amt: 500 },
+    { sr: 2, desc: 'Dressing & Consumables', qty: 2, rate: 125, amt: 250 },
   ],
-  subtotal = 7800,
-  discount = 500,
-  tax = 365,
-  total = 7665,
-  paid = 5000,
-  due = 2665,
-  paymentMode = "UPI",
-  transactionId = "TXN98327423",
-  paymentDate = "08-Apr-2026"
-}) => {
+  total: 750,
+  paid: 750,
+  due: 0,
+  status: 'Paid',
+  paymentMode: 'Cash / Front Desk',
+  paymentDate: '08 Apr 2026',
+};
+
+const HospitalBill = () => {
+  const [searchParams] = useSearchParams();
+  const invoiceIdParam = searchParams.get('invoiceId');
+  const workspace = loadDemoState();
+
+  const matchedInvoice = invoiceIdParam ? findInvoiceById(invoiceIdParam) : null;
+
+  if (invoiceIdParam && !matchedInvoice) {
+    return (
+      <div className="auth-shell">
+        <div className="auth-card" style={{ textAlign: 'center' }}>
+          <h1 className="auth-title">Invoice Not Found</h1>
+          <p className="auth-subtitle">
+            No invoice matched ID <strong>{invoiceIdParam}</strong> in this demo session.
+          </p>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+            <Link to="/dashboard" className="auth-submit-btn">
+              <ArrowLeft size={16} />
+              <span>Return to Dashboard Billing</span>
+            </Link>
+            <Link to="/bill" className="auth-back-link" style={{ justifyContent: 'center' }}>
+              View Sample Invoice
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const invoice = matchedInvoice
+    ? {
+        invoiceNo: matchedInvoice.invoiceNo,
+        date: formatISTDate(matchedInvoice.issuedAt),
+        patientId: matchedInvoice.patientId,
+        patientName: matchedInvoice.patientName,
+        ageGender: matchedInvoice.ageGender,
+        doctor: matchedInvoice.doctor,
+        department: matchedInvoice.department,
+        items: matchedInvoice.items,
+        total: matchedInvoice.total,
+        paid: matchedInvoice.paid,
+        due: matchedInvoice.due,
+        status: matchedInvoice.status,
+        paymentMode: matchedInvoice.paymentMode,
+        paymentDate: matchedInvoice.paymentDate ? formatISTDate(matchedInvoice.paymentDate) : 'Pending',
+      }
+    : SAMPLE_INVOICE;
+
+  const hospital = workspace.hospital;
+
   const handlePrint = () => {
     window.print();
   };
 
   return (
-    <div className="bill-container" style={{
-      background: '#f8fafc',
-      minHeight: '100vh',
-      padding: '2rem',
-      display: 'flex',
-      flexDirection: 'column',
-      alignItems: 'center'
-    }}>
-      {/* Action Bar (Hidden during print) */}
-      <div className="no-print" style={{
-        width: '210mm',
-        display: 'flex',
-        justifyContent: 'flex-end',
-        gap: '1rem',
-        marginBottom: '1rem'
-      }}>
-        <button onClick={handlePrint} className="btn-primary" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.5rem' }}>
-          <Printer size={18} /> Print Bill
-        </button>
-        <button className="btn-outline" style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', padding: '0.75rem 1.5rem', background: '#fff' }}>
-          <Download size={18} /> Download PDF
+    <div className="bill-shell">
+      <div className="bill-action-bar no-print">
+        <Link to={matchedInvoice ? '/dashboard' : '/'} className="bill-back-btn">
+          <ArrowLeft size={16} />
+          <span>{matchedInvoice ? 'Back to Dashboard' : 'Back to Home'}</span>
+        </Link>
+
+        <button type="button" onClick={handlePrint} className="bill-print-btn">
+          <Printer size={17} />
+          <span>Print / Save as PDF</span>
         </button>
       </div>
 
-      {/* A4 Paper */}
-      <div className="a4-paper" style={{
-        width: '210mm',
-        minHeight: '297mm',
-        background: '#fff',
-        boxShadow: '0 0 20px rgba(0,0,0,0.1)',
-        padding: '20mm',
-        boxSizing: 'border-box',
-        position: 'relative'
-      }}>
-        {/* Header Section */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '2px solid #334155', paddingBottom: '1.5rem', marginBottom: '1.5rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1.25rem' }}>
-            <div style={{ background: '#1abc9c', color: '#fff', padding: '0.85rem', borderRadius: '1.25rem' }}>
-              <Activity size={44} />
+      <div className="bill-scroll-wrap">
+        <article className="a4-paper print-content">
+          <header className="bill-header">
+            <div className="bill-hospital-block">
+              <div className="bill-logo-box">
+                <Activity size={28} strokeWidth={2.25} />
+              </div>
+              <div>
+                <div className="bill-brand-row">
+                  <span className="bill-brand-name">CareNexxa</span>
+                  <span className="bill-divider">|</span>
+                  <span className="bill-hospital-name">{hospital.name}</span>
+                </div>
+                <p className="bill-hospital-meta">
+                  {hospital.address}
+                  <br />
+                  {hospital.phone} · {hospital.email}
+                </p>
+              </div>
+            </div>
+
+            <div className="bill-meta-right">
+              <h2>INVOICE</h2>
+              <p><strong>Invoice No:</strong> {invoice.invoiceNo}</p>
+              <p><strong>Date:</strong> {invoice.date}</p>
+              <p><strong>Patient ID:</strong> {invoice.patientId}</p>
+            </div>
+          </header>
+
+          <section className="bill-patient-grid">
+            <div>
+              <p><span>Patient Name:</span> <strong>{invoice.patientName}</strong></p>
+              <p><span>Age / Gender:</span> <strong>{invoice.ageGender}</strong></p>
             </div>
             <div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.25rem' }}>
-                <span style={{ fontSize: '1.5rem', fontWeight: 900, color: 'var(--primary)', letterSpacing: '-0.02em' }}>carenexxa</span>
-                <span style={{ fontSize: '1rem', color: '#cbd5e1', fontWeight: 300 }}>|</span>
-                <span style={{ fontSize: '1.2rem', fontWeight: 800, color: '#1e293b' }}>{hospitalName}</span>
-              </div>
-              <p style={{ margin: 0, fontSize: '0.85rem', color: '#64748b', maxWidth: '350px', lineHeight: 1.5 }}>
-                {hospitalAddress}<br />
-                {hospitalPhone} | {hospitalEmail}
-              </p>
+              <p><span>Assigned Doctor:</span> <strong>{invoice.doctor}</strong></p>
+              <p><span>Department:</span> <strong>{invoice.department}</strong></p>
             </div>
-          </div>
-          <div style={{ textAlign: 'right' }}>
-            <h2 style={{ margin: 0, color: '#1abc9c', fontSize: '2rem', fontWeight: 900 }}>INVOICE</h2>
-            <div style={{ marginTop: '0.5rem', fontSize: '0.9rem', color: '#64748b' }}>
-              <p style={{ margin: 0 }}><strong>Invoice No:</strong> {invoiceNo}</p>
-              <p style={{ margin: '0.25rem 0 0 0' }}><strong>Date:</strong> {date}</p>
-              <p style={{ margin: '0.25rem 0 0 0' }}><strong>Patient ID:</strong> {patientId}</p>
-            </div>
-          </div>
-        </div>
+          </section>
 
-        {/* Patient Details */}
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '2rem', marginBottom: '2rem', padding: '1.5rem', background: '#f8fafc', borderRadius: '1rem' }}>
-          <div style={{ display: 'grid', gap: '0.5rem' }}>
-            <p style={{ margin: 0, fontSize: '0.9rem' }}><span style={{ color: '#64748b', fontWeight: 600 }}>Patient Name:</span> <span style={{ fontWeight: 700 }}>{patientName}</span></p>
-            <p style={{ margin: 0, fontSize: '0.9rem' }}><span style={{ color: '#64748b', fontWeight: 600 }}>Age / Gender:</span> <span style={{ fontWeight: 700 }}>{ageGender}</span></p>
-            <p style={{ margin: 0, fontSize: '0.9rem' }}><span style={{ color: '#64748b', fontWeight: 600 }}>Assigned Doctor:</span> <span style={{ fontWeight: 700 }}>{doctor}</span></p>
-          </div>
-          <div style={{ display: 'grid', gap: '0.5rem' }}>
-            <p style={{ margin: 0, fontSize: '0.9rem' }}><span style={{ color: '#64748b', fontWeight: 600 }}>Department:</span> <span style={{ fontWeight: 700 }}>{department}</span></p>
-            <p style={{ margin: 0, fontSize: '0.9rem' }}><span style={{ color: '#64748b', fontWeight: 600 }}>Admission Date:</span> <span style={{ fontWeight: 700 }}>{admissionDate}</span></p>
-            <p style={{ margin: 0, fontSize: '0.9rem' }}><span style={{ color: '#64748b', fontWeight: 600 }}>Discharge Date:</span> <span style={{ fontWeight: 700 }}>{dischargeDate}</span></p>
-          </div>
-        </div>
-
-        {/* Billing Table */}
-        <table style={{ width: '100%', borderCollapse: 'collapse', marginBottom: '2rem' }}>
-          <thead>
-            <tr style={{ background: '#1e293b', color: '#fff' }}>
-              <th style={{ padding: '0.75rem', textAlign: 'left', borderRadius: '0.5rem 0 0 0' }}>Sr No</th>
-              <th style={{ padding: '0.75rem', textAlign: 'left' }}>Description</th>
-              <th style={{ padding: '0.75rem', textAlign: 'right' }}>Qty</th>
-              <th style={{ padding: '0.75rem', textAlign: 'right' }}>Rate (₹)</th>
-              <th style={{ padding: '0.75rem', textAlign: 'right', borderRadius: '0 0.5rem 0 0' }}>Amount (₹)</th>
-            </tr>
-          </thead>
-          <tbody>
-            {billItems.map((item, idx) => (
-              <tr key={idx} style={{ borderBottom: '1px solid #e2e8f0' }}>
-                <td style={{ padding: '0.75rem', fontSize: '0.9rem' }}>{item.sr}</td>
-                <td style={{ padding: '0.75rem', fontSize: '0.9rem', fontWeight: 600 }}>{item.desc}</td>
-                <td style={{ padding: '0.75rem', fontSize: '0.9rem', textAlign: 'right' }}>{item.qty}</td>
-                <td style={{ padding: '0.75rem', fontSize: '0.9rem', textAlign: 'right' }}>{item.rate.toLocaleString()}</td>
-                <td style={{ padding: '0.75rem', fontSize: '0.9rem', textAlign: 'right', fontWeight: 700 }}>{item.amt.toLocaleString()}</td>
+          <table className="bill-table">
+            <thead>
+              <tr>
+                <th>Sr</th>
+                <th>Description</th>
+                <th className="num">Qty</th>
+                <th className="num">Rate (₹)</th>
+                <th className="num">Amount (₹)</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {invoice.items.map((item) => (
+                <tr key={item.sr}>
+                  <td>{item.sr}</td>
+                  <td className="desc">{item.desc}</td>
+                  <td className="num">{item.qty}</td>
+                  <td className="num">{Number(item.rate).toLocaleString('en-IN')}</td>
+                  <td className="num strong">{Number(item.amt).toLocaleString('en-IN')}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
 
-        {/* Summary & Payment Details Section */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: '4rem' }}>
-          <div style={{ flex: 1 }}>
-            <h4 style={{ margin: '0 0 1rem 0', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.5rem' }}>Payment Details</h4>
-            <div style={{ display: 'grid', gap: '0.4rem', fontSize: '0.85rem' }}>
-              <p style={{ margin: 0 }}><span style={{ color: '#64748b' }}>Payment Mode:</span> <strong style={{ color: '#1abc9c' }}>{paymentMode}</strong></p>
-              <p style={{ margin: 0 }}><span style={{ color: '#64748b' }}>Transaction ID:</span> {transactionId}</p>
-              <p style={{ margin: 0 }}><span style={{ color: '#64748b' }}>Payment Date:</span> {paymentDate}</p>
+          <section className="bill-summary-grid">
+            <div className="bill-payment-box">
+              <h4>Payment Status</h4>
+              <p><span>Status:</span> <strong>{invoice.status}</strong></p>
+              <p><span>Payment Mode:</span> <strong>{invoice.paymentMode}</strong></p>
+              <p><span>Payment Date:</span> <strong>{invoice.paymentDate}</strong></p>
             </div>
-            <div style={{ marginTop: '2.5rem', borderTop: '1px solid #e2e8f0', paddingTop: '1rem', textAlign: 'center' }}>
-              <div style={{ height: '50px' }}></div>
-              <p style={{ margin: 0, fontWeight: 700, fontSize: '0.9rem' }}>Authorized Signature</p>
-            </div>
-          </div>
-          <div style={{ width: '250px' }}>
-            <div style={{ display: 'grid', gap: '0.75rem' }}>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
-                <span style={{ color: '#64748b' }}>Subtotal:</span>
-                <span>₹ {subtotal.toLocaleString()}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#ef4444' }}>
-                <span>Discount:</span>
-                <span>- ₹ {discount.toLocaleString()}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem' }}>
-                <span style={{ color: '#64748b' }}>Tax (GST 5%):</span>
-                <span>₹ {tax.toLocaleString()}</span>
-              </div>
-              <div style={{ borderTop: '2px solid #1e293b', paddingTop: '0.75rem', display: 'flex', justifyContent: 'space-between', fontSize: '1.1rem', fontWeight: 900 }}>
-                <span>Total:</span>
-                <span>₹ {total.toLocaleString()}</span>
-              </div>
-              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.9rem', color: '#1abc9c', fontWeight: 700 }}>
-                <span>Paid Amount:</span>
-                <span>₹ {paid.toLocaleString()}</span>
-              </div>
-              <div style={{ borderTop: '1px dashed #cbd5e1', paddingTop: '0.5rem', display: 'flex', justifyContent: 'space-between', fontSize: '1rem', color: '#ef4444', fontWeight: 800 }}>
-                <span>Due Amount:</span>
-                <span>₹ {due.toLocaleString()}</span>
-              </div>
-            </div>
-          </div>
-        </div>
 
-        {/* Footer */}
-        <div style={{
-          position: 'absolute',
-          bottom: '20mm',
-          left: '20mm',
-          right: '20mm',
-          textAlign: 'center',
-          borderTop: '1px solid #e2e8f0',
-          paddingTop: '1rem'
-        }}>
-          <p style={{ margin: 0, fontSize: '0.9rem', fontWeight: 600, color: '#64748b' }}>Thank you for choosing {hospitalName}!</p>
-          <p style={{ margin: '0.25rem 0 0 0', fontSize: '0.75rem', color: '#94a3b8' }}>This is a computer-generated invoice and does not require a physical stamp.</p>
-        </div>
+            <div className="bill-totals-box">
+              <div className="bill-total-row grand">
+                <span>Total</span>
+                <span>{formatINR(invoice.total)}</span>
+              </div>
+              <div className="bill-total-row paid">
+                <span>Paid Amount</span>
+                <span>{formatINR(invoice.paid)}</span>
+              </div>
+              <div className="bill-total-row due">
+                <span>Balance Due</span>
+                <span>{formatINR(invoice.due)}</span>
+              </div>
+            </div>
+          </section>
+
+          <footer className="bill-footer">
+            <p>Thank you for choosing {hospital.name}.</p>
+            <small>Computer-generated INR invoice · Demo / Outpatient Front Desk</small>
+          </footer>
+        </article>
       </div>
-
-      <style dangerouslySetInnerHTML={{
-        __html: `
-        @media print {
-          .no-print { display: none !important; }
-          body { background: #fff !important; margin: 0 !important; padding: 0 !important; }
-          .bill-container { padding: 0 !important; background: #fff !important; }
-          .a4-paper { box-shadow: none !important; margin: 0 !important; border: none !important; }
-        }
-      `}} />
     </div>
   );
 };
