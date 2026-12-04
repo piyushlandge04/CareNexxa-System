@@ -50,10 +50,10 @@ const HeroSection = () => (
         </p>
 
         <div className="hero-actions">
-          <Link to="/signup" className="hero-btn-primary">
-            <span>Book Demo</span>
+          <a href="#contact" className="hero-btn-primary">
+            <span>Contact Sales</span>
             <ArrowRight size={16} strokeWidth={2.5} />
-          </Link>
+          </a>
           <a href="#services" className="hero-btn-secondary">
             Explore Platform
           </a>
@@ -127,9 +127,9 @@ const AboutSection = () => (
                 <Cpu size={20} />
               </div>
               <div>
-                <h3 className="about-feature-title">Try the Live Demo Instantly</h3>
+                <h3 className="about-feature-title">Guided Clinic Onboarding</h3>
                 <p className="about-feature-desc">
-                  Walk through patient registration, visit booking, and printable billing right in your browser.
+                  Configure your hospital workspace, doctor roster, and INR billing templates in minutes.
                 </p>
               </div>
             </div>
@@ -166,15 +166,15 @@ const SERVICE_ITEMS = [
     icon: Users,
     title: 'Patient Registry',
     desc: 'Fast intake with unique patient IDs, instant search by name or ID, and clean record separation.',
-    to: '/signup',
-    cta: 'Try in Demo',
+    to: '#contact',
+    cta: 'Get Started',
   },
   {
     icon: CalendarCheck,
     title: 'Visit Scheduling',
     desc: 'Assign doctors with start and end times, prevent double-bookings, and free cancelled slots.',
-    to: '/signup',
-    cta: 'Open Scheduler',
+    to: '#contact',
+    cta: 'Request Access',
   },
   {
     icon: Receipt,
@@ -321,15 +321,12 @@ const PlansSection = () => (
             </div>
             <h3>Plans Not Revealed Yet</h3>
             <p>
-              Our SaaS pricing tiers are under wraps ahead of pilot rollout. Book a live demo or contact our team for early hospital access.
+              Our SaaS pricing tiers are under wraps ahead of rollout. Contact our team for early hospital onboarding and custom pricing.
             </p>
             <div className="plans-lock-actions">
-              <Link to="/signup" className="plan-btn-primary">
-                <span>Book Demo</span>
-                <ArrowRight size={15} />
-              </Link>
-              <a href="#contact" className="plan-btn-secondary">
+              <a href="#contact" className="plan-btn-primary">
                 <span>Contact Sales</span>
+                <ArrowRight size={15} />
               </a>
             </div>
           </div>
@@ -491,7 +488,7 @@ const ContactSection = () => {
               </div>
 
               {status.text && (
-                <p className={status.type === 'error' ? 'auth-error' : 'support-success'}>
+                <p className={status.type === 'error' ? 'support-error' : 'support-success'}>
                   {status.text}
                 </p>
               )}
@@ -526,16 +523,16 @@ const Home = () => (
       <div className="site-container">
         <div className="footer-cta-banner">
           <div>
-            <h3>Ready to explore the front-desk workflow?</h3>
-            <p>Try patient registration, doctor scheduling, and printable INR billing in your browser.</p>
+            <h3>Ready to modernize your hospital front desk?</h3>
+            <p>Streamline patient registration, doctor scheduling, and printable INR billing in one SaaS workspace.</p>
           </div>
           <div className="footer-cta-actions">
-            <Link to="/login" className="plan-btn-primary">
-              <span>Launch Demo</span>
+            <a href="#contact" className="plan-btn-primary">
+              <span>Contact Sales</span>
               <ArrowRight size={15} />
-            </Link>
-            <Link to="/signup" className="plan-btn-secondary">
-              <span>Name Demo Hospital</span>
+            </a>
+            <Link to="/bill" className="plan-btn-secondary">
+              <span>Sample A4 Invoice</span>
             </Link>
           </div>
         </div>
@@ -568,12 +565,12 @@ const Home = () => (
           </div>
 
           <div>
-            <h4 className="footer-heading">Demo Workspace</h4>
+            <h4 className="footer-heading">Platform</h4>
             <div className="footer-links">
-              <Link to="/login" className="footer-link">Demo Sign In</Link>
-              <Link to="/signup" className="footer-link">Open Hospital Demo</Link>
-              <Link to="/dashboard" className="footer-link">Front-Desk Portal</Link>
+              <a href="#services" className="footer-link">Patient Registry</a>
+              <a href="#services" className="footer-link">Visit Scheduling</a>
               <Link to="/bill" className="footer-link">Sample A4 Invoice</Link>
+              <a href="#contact" className="footer-link">Contact Sales</a>
             </div>
           </div>
 

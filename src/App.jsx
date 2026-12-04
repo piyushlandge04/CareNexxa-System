@@ -6,9 +6,6 @@ import { motion as Motion, AnimatePresence } from 'framer-motion';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
 
-const Login = lazy(() => import('./pages/Login'));
-const Signup = lazy(() => import('./pages/Signup'));
-const Dashboard = lazy(() => import('./pages/Dashboard'));
 const HospitalBill = lazy(() => import('./components/HospitalBill'));
 
 const ScrollToTopOnRouteChange = () => {
@@ -35,8 +32,7 @@ const BackToTop = () => {
     return () => window.removeEventListener('scroll', toggleVisibility);
   }, []);
 
-  const hideOn = ['/login', '/dashboard', '/signup', '/bill'];
-  if (hideOn.includes(location.pathname)) return null;
+  if (location.pathname === '/bill') return null;
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -91,9 +87,6 @@ function App() {
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/" element={<Home key="home" />} />
-          <Route path="/login" element={<Login key="login" />} />
-          <Route path="/signup" element={<Signup key="signup" />} />
-          <Route path="/dashboard" element={<Dashboard key="dashboard" />} />
           <Route path="/bill" element={<HospitalBill key="bill" />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

@@ -11,7 +11,7 @@ const NAV_LINKS = [
   { name: 'Contact', path: '/', hash: '#contact', sectionId: 'contact' },
 ];
 
-const HIDDEN_ROUTES = ['/login', '/dashboard', '/signup', '/bill'];
+const HIDDEN_ROUTES = ['/bill'];
 
 const Navbar = () => {
   const location = useLocation();
@@ -139,9 +139,13 @@ const Navbar = () => {
           </div>
 
           <div className="minimal-nav-actions">
-            <Link to="/signup" className="minimal-nav-cta">
-              Book Demo
-            </Link>
+            <a
+              href="#contact"
+              onClick={(e) => handleLinkClick(e, NAV_LINKS[4])}
+              className="minimal-nav-cta"
+            >
+              Contact Us
+            </a>
           </div>
 
           <button
@@ -183,13 +187,13 @@ const Navbar = () => {
               </div>
 
               <div className="minimal-mobile-actions">
-                <Link
-                  to="/signup"
-                  onClick={() => setMenuOpenPath(null)}
+                <a
+                  href="#contact"
+                  onClick={(e) => handleLinkClick(e, NAV_LINKS[4])}
                   className="minimal-mobile-cta"
                 >
-                  Book Demo
-                </Link>
+                  Contact Us
+                </a>
               </div>
             </Motion.div>
           )}
