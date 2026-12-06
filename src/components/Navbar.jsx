@@ -11,7 +11,15 @@ const NAV_LINKS = [
   { name: 'Contact Us', path: '/', hash: '#contact', sectionId: 'contact' },
 ];
 
-const HIDDEN_ROUTES = ['/bill'];
+const HIDDEN_ROUTES = [
+  '/bill',
+  '/hospital/bill',
+  '/hospital/desk',
+  '/hospital/doctor',
+  '/hospital/admin',
+  '/login',
+  '/hospital',
+];
 
 const Navbar = () => {
   const location = useLocation();
@@ -139,6 +147,9 @@ const Navbar = () => {
           </div>
 
           <div className="minimal-nav-actions">
+            <Link to="/login" className="minimal-nav-login">
+              Login
+            </Link>
             <a
               href="#contact"
               onClick={(e) => handleLinkClick(e, NAV_LINKS[4])}
@@ -187,6 +198,13 @@ const Navbar = () => {
               </div>
 
               <div className="minimal-mobile-actions">
+                <Link
+                  to="/login"
+                  onClick={() => setMenuOpenPath(null)}
+                  className="minimal-mobile-login"
+                >
+                  Login
+                </Link>
                 <a
                   href="#contact"
                   onClick={(e) => handleLinkClick(e, NAV_LINKS[4])}

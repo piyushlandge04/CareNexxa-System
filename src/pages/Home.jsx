@@ -15,7 +15,6 @@ import {
   Check,
   Printer,
   LayoutDashboard,
-  Lock,
 } from 'lucide-react';
 
 const EASE_OUT = [0.16, 1, 0.3, 1];
@@ -58,7 +57,7 @@ const HeroSection = () => {
             <span className="teal-text">Without Friction.</span>
           </h1>
           <p className="hero-subtitle">
-            Cloud-ready front-desk software for patient intake, doctor scheduling, and printable INR billing—built for modern hospitals.
+            Connected clinic software from front-desk intake and waiting lists to doctor consultations, printable INR billing, and full admin oversight.
           </p>
 
           <div className="hero-actions">
@@ -104,7 +103,7 @@ const WORKFLOW_PILLARS = [
 ];
 
 const AboutSection = () => (
-  <section id="about" className="site-section site-section-alt" style={{ scrollMarginTop: '80px' }}>
+  <section id="about" className="site-section site-section-alt about-window" style={{ scrollMarginTop: '68px' }}>
     <div className="site-container">
       <div className="about-grid">
         <Motion.div
@@ -207,7 +206,7 @@ const SERVICE_ITEMS = [
 ];
 
 const Services = () => (
-  <section id="services" className="site-section" style={{ scrollMarginTop: '80px' }}>
+  <section id="services" className="site-section services-window" style={{ scrollMarginTop: '68px' }}>
     <div className="site-container">
       <Motion.div
         initial={{ opacity: 0, y: 18 }}
@@ -259,34 +258,44 @@ const Services = () => (
 
 const PLANS = [
   {
-    name: 'Starter',
-    price: '₹•••',
-    period: '/mo',
-    desc: 'For single-doctor clinics starting digital front-desk operations.',
-    features: ['Doctor workspace access', 'Front-desk staff seat', 'Patient registry & search', 'INR billing & A4 print'],
+    name: 'Basic',
+    icon: Users,
+    price: '₹999',
+    period: '/ month',
+    desc: 'For single-doctor clinics starting digital front-desk and INR billing operations.',
+    features: ['1 Doctor account', '1 Front-desk staff account', 'Patient registry & search', 'INR billing & A4 print'],
+    cta: 'Book Demo',
+    note: 'Guided setup included',
     featured: false,
   },
   {
-    name: 'Growth',
-    price: '₹•••',
-    period: '/mo',
-    desc: 'For growing multi-doctor clinics needing shared overview analytics.',
-    features: ['Multi-doctor scheduling', 'Team workspace roles', 'Live overview & analytics', 'Priority onboarding support'],
+    name: 'Pro',
+    icon: ShieldCheck,
+    price: '₹1,499',
+    period: '/ month',
+    desc: 'For growing multi-doctor clinics needing live waiting lists and shared analytics.',
+    features: ['Up to 2 Doctors', '2 Staff accounts', 'Live overview & analytics', 'Priority onboarding support'],
+    cta: 'Book Demo',
+    note: 'Most popular for clinics',
     featured: true,
   },
   {
     name: 'Enterprise',
+    icon: Cpu,
     price: 'Custom',
     period: '',
-    desc: 'For multi-department hospitals requiring custom tenancy and SLA.',
-    features: ['Unlimited doctors', 'Unlimited staff seats', 'Role-based access control', 'Dedicated support + SLA'],
+    desc: 'For multi-department hospitals requiring custom tenancy and dedicated SLA.',
+    features: ['Custom Doctors', 'Custom Staff accounts', 'Role-based access control', 'Dedicated support + SLA'],
+    cta: 'Book Demo',
+    note: 'Tailored hospital rollout',
     featured: false,
   },
 ];
 
 const PlansSection = () => (
-  <section id="plans" className="site-section site-section-alt" style={{ scrollMarginTop: '80px' }}>
-    <div className="site-container">
+  <section id="plans" className="plans-showcase-section" style={{ scrollMarginTop: '68px' }}>
+    <div className="plans-showcase-bg" aria-hidden="true" />
+    <div className="site-container" style={{ position: 'relative', zIndex: 1 }}>
       <Motion.div
         initial={{ opacity: 0, y: 18 }}
         whileInView={{ opacity: 1, y: 0 }}
@@ -294,76 +303,68 @@ const PlansSection = () => (
         transition={{ duration: 0.5, ease: EASE_OUT }}
         className="section-header"
       >
-        <span className="section-eyebrow">Subscription Plans</span>
-        <h2 className="section-title">
-          Pricing <span className="teal-text">Launching Soon</span>
+        <h2 className="section-title" style={{ fontSize: 'clamp(2rem, 3.6vw, 2.85rem)' }}>
+          Pricing
         </h2>
         <p className="section-lead">
-          SaaS plans are currently being finalized for upcoming hospital rollouts. Contact our team for early onboarding.
+          Simple, transparent monthly plans for clinics and small hospitals—connect your front desk, doctors, and INR billing.
         </p>
       </Motion.div>
 
-      <Motion.div
-        initial={{ opacity: 0, y: 20, scale: 0.985 }}
-        whileInView={{ opacity: 1, y: 0, scale: 1 }}
-        viewport={VIEWPORT}
-        transition={{ duration: 0.55, ease: EASE_OUT }}
-        className="plans-lock-wrap"
-      >
-        <div className="plans-grid plans-grid-blurred" aria-hidden="true">
-          {PLANS.map((plan) => (
-            <div
+      <div className="plans-grid">
+        {PLANS.map((plan, idx) => {
+          const PlanIcon = plan.icon;
+          return (
+            <Motion.div
               key={plan.name}
-              className={`minimal-card plan-card ${plan.featured ? 'featured' : ''}`}
+              initial={{ opacity: 0, y: 20 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={VIEWPORT}
+              transition={{ duration: 0.45, delay: idx * 0.08, ease: EASE_OUT }}
+              className={`saas-plan-card ${plan.featured ? 'featured' : ''}`}
             >
-              <div className="plan-card-head">
-                <div>
-                  <h3 className="plan-name">{plan.name}</h3>
-                  <p className="plan-desc">{plan.desc}</p>
+              <div className="saas-plan-head">
+                <div className="saas-plan-icon">
+                  <PlanIcon size={20} strokeWidth={2.2} />
                 </div>
-                {plan.featured && <span className="plan-badge">Popular</span>}
+                <h3 className="saas-plan-name">{plan.name}</h3>
               </div>
 
-              <div className="plan-price-row">
-                <span className="plan-price">{plan.price}</span>
-                {plan.period && <span className="plan-period">{plan.period}</span>}
+              <div className="saas-plan-price-row">
+                <span className="saas-plan-price">{plan.price}</span>
+                {plan.period && <span className="saas-plan-period">{plan.period}</span>}
               </div>
 
-              <ul className="plan-features">
+              <p className="saas-plan-desc">{plan.desc}</p>
+
+              <div className="saas-plan-divider" />
+
+              <ul className="saas-plan-features">
                 {plan.features.map((feat) => (
                   <li key={feat}>
-                    <Check size={16} strokeWidth={2.5} className="teal-text" />
+                    <span className="saas-plan-check">
+                      <Check size={12} strokeWidth={3} />
+                    </span>
                     <span>{feat}</span>
                   </li>
                 ))}
               </ul>
 
-              <span className={plan.featured ? 'plan-btn-primary' : 'plan-btn-secondary'}>
-                <span>Coming Soon</span>
-                <ArrowRight size={15} />
-              </span>
-            </div>
-          ))}
-        </div>
-
-        <div className="plans-lock-overlay">
-          <div className="plans-lock-card">
-            <div className="icon-chip" style={{ margin: '0 auto 0.9rem' }}>
-              <Lock size={18} />
-            </div>
-            <h3>Plans Not Revealed Yet</h3>
-            <p>
-              Our SaaS pricing tiers are under wraps ahead of rollout. Contact our team for early hospital onboarding and custom pricing.
-            </p>
-            <div className="plans-lock-actions">
-              <a href="#contact" className="plan-btn-primary">
-                <span>Book Demo</span>
+              <a href="#contact" className="saas-plan-btn">
+                <span>{plan.cta}</span>
                 <ArrowRight size={15} />
               </a>
-            </div>
-          </div>
-        </div>
-      </Motion.div>
+              <p className="saas-plan-note">{plan.note}</p>
+            </Motion.div>
+          );
+        })}
+      </div>
+
+      <div className="plans-bottom-pill-wrap">
+        <a href="#contact" className="plans-bottom-pill">
+          Questions about hospital rollout? Talk to us
+        </a>
+      </div>
     </div>
   </section>
 );
@@ -371,12 +372,12 @@ const PlansSection = () => (
 const CONTACT_ITEMS = [
   {
     icon: Mail,
-    val: 'connect@carenexxa.com',
-    href: 'mailto:connect@carenexxa.com',
+    val: 'work.piyushlandge@gmail.com',
+    href: 'mailto:work.piyushlandge@gmail.com',
   },
   {
     icon: MapPin,
-    val: 'Cerebrum IT Park, B3, Pune, India',
+    val: 'EON 44, 21st Floor, EON IT Park, EON Free Zone, Kharadi, Pune, Maharashtra 411014',
     href: 'https://maps.app.goo.gl/hwGqrgYc5XPKnFdJ6',
     external: true,
   },
@@ -411,10 +412,10 @@ const ContactSection = () => {
     const body = encodeURIComponent(
       `Name: ${trimmedName}\nEmail: ${trimmedEmail}\nPhone: ${form.phone.trim() || 'Not provided'}\n\nMessage:\n${trimmedMessage}`
     );
-    window.location.href = `mailto:connect@carenexxa.com?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:work.piyushlandge@gmail.com?subject=${subject}&body=${body}`;
     setStatus({
       type: 'success',
-      text: 'Opening your email app addressed to connect@carenexxa.com.',
+      text: 'Opening your email app addressed to work.piyushlandge@gmail.com.',
     });
   };
 
@@ -582,7 +583,7 @@ const Home = () => (
               Calm, dependable front-desk operations—from single-pass patient intake to printable INR invoices.
             </p>
             <div className="footer-contact-mini">
-              <a href="mailto:connect@carenexxa.com">connect@carenexxa.com</a>
+              <a href="mailto:work.piyushlandge@gmail.com">work.piyushlandge@gmail.com</a>
               <span>·</span>
               <a href="tel:+918767878004">+91 87 67 87 8004</a>
             </div>
@@ -622,7 +623,7 @@ const Home = () => (
 
         <div className="footer-bottom">
           <p>© {new Date().getFullYear()} CareNexxa. All rights reserved.</p>
-          <span className="footer-note">Pune, India · Pilot policy &amp; terms provided at onboarding</span>
+          <span className="footer-note">CareNexxa by Vistara Tech Studios | Piyush Landge</span>
         </div>
       </div>
     </footer>

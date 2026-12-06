@@ -13,6 +13,11 @@ import Navbar from './components/Navbar';
 import Home from './pages/Home';
 
 const HospitalBill = lazy(() => import('./components/HospitalBill'));
+const Login = lazy(() => import('./pages/Login'));
+const HospitalLanding = lazy(() => import('./pages/HospitalLanding'));
+const DeskDashboard = lazy(() => import('./pages/DeskDashboard'));
+const DoctorDashboard = lazy(() => import('./pages/DoctorDashboard'));
+const AdminDashboard = lazy(() => import('./pages/AdminDashboard'));
 
 const ScrollToTopOnRouteChange = () => {
   const { pathname, hash } = useLocation();
@@ -20,6 +25,14 @@ const ScrollToTopOnRouteChange = () => {
   useEffect(() => {
     if (!hash) {
       window.scrollTo({ top: 0, behavior: 'auto' });
+      return;
+    }
+    const target = document.getElementById(hash.slice(1));
+    if (target) {
+      setTimeout(() => {
+        const top = target.getBoundingClientRect().top + window.scrollY - 76;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+      }, 60);
     }
   }, [pathname, hash]);
 
@@ -73,7 +86,7 @@ const ScrollProgressBar = () => {
     restDelta: 0.001,
   });
 
-  if (location.pathname === '/bill') return null;
+  if (['/bill', '/hospital/bill', '/hospital/desk', '/hospital/doctor', '/hospital/admin', '/login', '/hospital'].includes(location.pathname)) return null;
 
   return <Motion.div className="scroll-progress-bar no-print" style={{ scaleX }} aria-hidden="true" />;
 };
@@ -90,7 +103,7 @@ const BackToTop = () => {
     return () => window.removeEventListener('scroll', toggleVisibility);
   }, []);
 
-  if (location.pathname === '/bill') return null;
+  if (['/bill', '/hospital/bill', '/hospital/desk', '/hospital/doctor', '/hospital/admin', '/login', '/hospital'].includes(location.pathname)) return null;
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -150,6 +163,12 @@ function App() {
         <Suspense fallback={<RouteFallback />}>
           <Routes>
             <Route path="/" element={<Home key="home" />} />
+            <Route path="/login" element={<Login key="login" />} />
+            <Route path="/hospital" element={<HospitalLanding key="hospital" />} />
+            <Route path="/hospital/desk" element={<DeskDashboard key="hospital-desk" />} />
+            <Route path="/hospital/doctor" element={<DoctorDashboard key="hospital-doctor" />} />
+            <Route path="/hospital/admin" element={<AdminDashboard key="hospital-admin" />} />
+            <Route path="/hospital/bill" element={<HospitalBill key="hospital-bill" isWorkspaceBill />} />
             <Route path="/bill" element={<HospitalBill key="bill" />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>

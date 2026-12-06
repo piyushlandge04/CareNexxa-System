@@ -1,9 +1,9 @@
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link, Navigate } from 'react-router-dom';
 import { Activity, ArrowLeft, Printer } from 'lucide-react';
 
 const SAMPLE_HOSPITAL = {
-  name: 'CareNexxa Partner Hospital',
+  name: '[ Your Hospital Name ]',
   address: '402 Medical Square, Pune, Maharashtra',
   phone: '+91 87 67 87 8004',
   email: 'billing@carenexxa.com',
@@ -31,7 +31,29 @@ const SAMPLE_INVOICE = {
 
 const formatINR = (amount) => `₹${Number(amount || 0).toLocaleString('en-IN')}`;
 
-const HospitalBill = () => {
+const SESSION_KEY = 'carenexxa_hospital_session';
+
+const getSessionHospital = () => {
+  try {
+    const raw = sessionStorage.getItem(SESSION_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+};
+
+const HospitalBill = ({ isWorkspaceBill = false }) => {
+  const session = isWorkspaceBill ? getSessionHospital() : null;
+
+  if (isWorkspaceBill && !session) {
+    return <Navigate to="/login" replace />;
+  }
+
+  const hospitalName =
+    isWorkspaceBill && session?.hospitalName?.trim()
+      ? session.hospitalName.trim()
+      : SAMPLE_HOSPITAL.name;
+
   const handlePrint = () => {
     window.print();
   };
@@ -39,9 +61,9 @@ const HospitalBill = () => {
   return (
     <div className="bill-shell">
       <div className="bill-action-bar no-print">
-        <Link to="/" className="bill-back-btn">
+        <Link to={isWorkspaceBill ? '/hospital' : '/'} className="bill-back-btn">
           <ArrowLeft size={16} />
-          <span>Back to Home</span>
+          <span>{isWorkspaceBill ? 'Back to Workspace' : 'Back to Home'}</span>
         </Link>
 
         <button type="button" onClick={handlePrint} className="bill-print-btn">
@@ -61,7 +83,7 @@ const HospitalBill = () => {
                 <div className="bill-brand-row">
                   <span className="bill-brand-name">CareNexxa</span>
                   <span className="bill-divider">|</span>
-                  <span className="bill-hospital-name">{SAMPLE_HOSPITAL.name}</span>
+                  <span className="bill-hospital-name">{hospitalName}</span>
                 </div>
                 <p className="bill-hospital-meta">
                   {SAMPLE_HOSPITAL.address}
