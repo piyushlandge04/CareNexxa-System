@@ -57,7 +57,7 @@ const HeroSection = () => {
             <span className="teal-text">Without Friction.</span>
           </h1>
           <p className="hero-subtitle">
-            Connected clinic software from front-desk intake and waiting lists to doctor consultations, printable INR billing, and full admin oversight.
+            Reduce daily clinic workload—manage patient intake, OPD consultations, printable INR billing, revenue tracking, and clinic analysis in one workspace.
           </p>
 
           <div className="hero-actions">
@@ -97,8 +97,8 @@ const WORKFLOW_PILLARS = [
   {
     step: '04',
     icon: Printer,
-    title: 'Clean A4 Receipts',
-    desc: 'Print-ready hospital invoices omitting navigation and controls for immediate patient handoff.',
+    title: 'Clean A5 Receipts',
+    desc: 'Print-ready clinic invoices omitting navigation and controls for immediate patient handoff.',
   },
 ];
 
@@ -118,7 +118,7 @@ const AboutSection = () => (
             <span className="teal-text">Clinic Operations.</span>
           </h2>
           <p className="section-lead" style={{ marginBottom: '2rem' }}>
-            CareNexxa replaces scattered spreadsheets and paper registers with one hospital-scoped SaaS workspace—connecting intake, scheduling, and INR billing end to end.
+            CareNexxa replaces scattered spreadsheets and paper registers with one clinic-first SaaS workspace—cutting daily workload while tracking revenue and clinic analysis.
           </p>
 
           <div className="about-feature-list">
@@ -127,9 +127,9 @@ const AboutSection = () => (
                 <ShieldCheck size={20} />
               </div>
               <div>
-                <h3 className="about-feature-title">Hospital-Scoped Workspaces</h3>
+                <h3 className="about-feature-title">Clinic-Scoped Workspaces</h3>
                 <p className="about-feature-desc">
-                  Each hospital operates in its own isolated workspace with clear staff, doctor, and admin roles.
+                  Each clinic operates in its own isolated workspace built to simplify daily doctor and OPD workflows.
                 </p>
               </div>
             </div>
@@ -139,9 +139,9 @@ const AboutSection = () => (
                 <Cpu size={20} />
               </div>
               <div>
-                <h3 className="about-feature-title">Guided Clinic Onboarding</h3>
+                <h3 className="about-feature-title">Revenue &amp; Clinic Analysis</h3>
                 <p className="about-feature-desc">
-                  Configure your hospital workspace, doctor roster, and INR billing templates in minutes.
+                  Track daily collections, pending balances, clinic expenses, and net cash surplus in real time.
                 </p>
               </div>
             </div>
@@ -192,14 +192,14 @@ const SERVICE_ITEMS = [
   {
     icon: Receipt,
     title: 'INR Billing & Print',
-    desc: 'Create itemized ₹ invoices per visit, record full payment once, and print clean A4 bills.',
+    desc: 'Create itemized ₹ invoices per visit, record full payment once, and print clean A5 bills.',
     to: '/bill',
     cta: 'Preview Sample Bill',
   },
   {
     icon: LayoutDashboard,
-    title: 'Operations Overview',
-    desc: 'Live metrics derived directly from your active patients, appointments, and collected revenue.',
+    title: 'Revenue & Clinic Analysis',
+    desc: 'Live financial and operational insights derived directly from your clinic patients, visits, and collected INR revenue.',
     to: '#plans',
     cta: 'View Plans',
   },
@@ -258,37 +258,20 @@ const Services = () => (
 
 const PLANS = [
   {
-    name: 'Basic',
+    name: 'Essential',
     icon: Users,
     price: '₹999',
     period: '/ month',
-    desc: 'For single-doctor clinics starting digital front-desk and INR billing operations.',
-    features: ['1 Doctor account', '1 Front-desk staff account', 'Patient registry & search', 'INR billing & A4 print'],
+    desc: 'For single-doctor clinics starting digital OPD, INR billing, and printable A5 receipts.',
+    features: [
+      'Front Desk & Doctor workspace in one',
+      'Patient registry & token queue',
+      'OPD consultations & manual Rx',
+      'INR billing & A5 / A4 print',
+    ],
     cta: 'Book Demo',
-    note: 'Guided setup included',
-    featured: false,
-  },
-  {
-    name: 'Pro',
-    icon: ShieldCheck,
-    price: '₹1,499',
-    period: '/ month',
-    desc: 'For growing multi-doctor clinics needing live waiting lists and shared analytics.',
-    features: ['Up to 2 Doctors', '2 Staff accounts', 'Live overview & analytics', 'Priority onboarding support'],
-    cta: 'Book Demo',
-    note: 'Most popular for clinics',
+    note: 'Starting at ₹999 / month · Guided setup included',
     featured: true,
-  },
-  {
-    name: 'Enterprise',
-    icon: Cpu,
-    price: 'Custom',
-    period: '',
-    desc: 'For multi-department hospitals requiring custom tenancy and dedicated SLA.',
-    features: ['Custom Doctors', 'Custom Staff accounts', 'Role-based access control', 'Dedicated support + SLA'],
-    cta: 'Book Demo',
-    note: 'Tailored hospital rollout',
-    featured: false,
   },
 ];
 
@@ -303,61 +286,73 @@ const PlansSection = () => (
         transition={{ duration: 0.5, ease: EASE_OUT }}
         className="section-header"
       >
+        <span className="section-eyebrow">Simple, Transparent Pricing</span>
         <h2 className="section-title" style={{ fontSize: 'clamp(2rem, 3.6vw, 2.85rem)' }}>
-          Pricing
+          One Plan for Your Clinic
         </h2>
         <p className="section-lead">
-          Simple, transparent monthly plans for clinics and small hospitals—connect your front desk, doctors, and INR billing.
+          Register your clinic account for free, then activate CareNexxa Essential at ₹999/month for daily OPD, prescriptions, and INR billing.
         </p>
       </Motion.div>
 
-      <div className="plans-grid">
-        {PLANS.map((plan, idx) => {
-          const PlanIcon = plan.icon;
-          return (
-            <Motion.div
-              key={plan.name}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT}
-              transition={{ duration: 0.45, delay: idx * 0.08, ease: EASE_OUT }}
-              className={`saas-plan-card ${plan.featured ? 'featured' : ''}`}
-            >
-              <div className="saas-plan-head">
-                <div className="saas-plan-icon">
-                  <PlanIcon size={20} strokeWidth={2.2} />
-                </div>
-                <h3 className="saas-plan-name">{plan.name}</h3>
+      <div className="plans-grid single">
+        {PLANS.map((plan, idx) => (
+          <Motion.div
+            key={plan.name}
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={VIEWPORT}
+            transition={{ duration: 0.45, delay: idx * 0.08, ease: EASE_OUT }}
+            className="sub-dark-card"
+            style={{ maxWidth: '420px', margin: '0 auto' }}
+          >
+            <div className="sub-dark-glow" aria-hidden="true" />
+            <div className="sub-dark-top">
+              <div className="sub-dark-icon">
+                <img src="/logo.png" alt="CareNexxa" />
               </div>
+              <span className="sub-dark-pill">Most popular</span>
+            </div>
 
-              <div className="saas-plan-price-row">
-                <span className="saas-plan-price">{plan.price}</span>
-                {plan.period && <span className="saas-plan-period">{plan.period}</span>}
+            <h3 className="sub-dark-title">CareNexxa {plan.name}</h3>
+            <p className="sub-dark-desc">{plan.desc}</p>
+
+            <div className="sub-dark-price">
+              <strong>{plan.price}</strong>
+              {plan.period && <span>{plan.period.replace(' ', '')}</span>}
+            </div>
+
+            <Link to="/register" className="sub-dark-cta" style={{ display: 'block', textAlign: 'center' }}>
+              Get Started — {plan.price}/month
+            </Link>
+
+            <div className="sub-dark-meta">
+              <div>
+                <Users size={15} />
+                <span><strong>1</strong> doctor seat available</span>
               </div>
+              <div>
+                <ShieldCheck size={15} />
+                <span><strong>1</strong> isolated clinic workspace</span>
+              </div>
+            </div>
 
-              <p className="saas-plan-desc">{plan.desc}</p>
+            <div className="sub-dark-divider">
+              <span>INCLUDED FEATURES</span>
+            </div>
 
-              <div className="saas-plan-divider" />
-
-              <ul className="saas-plan-features">
-                {plan.features.map((feat) => (
-                  <li key={feat}>
-                    <span className="saas-plan-check">
-                      <Check size={12} strokeWidth={3} />
-                    </span>
-                    <span>{feat}</span>
-                  </li>
-                ))}
-              </ul>
-
-              <a href="#contact" className="saas-plan-btn">
-                <span>{plan.cta}</span>
-                <ArrowRight size={15} />
-              </a>
-              <p className="saas-plan-note">{plan.note}</p>
-            </Motion.div>
-          );
-        })}
+            <ul className="sub-dark-features">
+              {plan.features.map((feat) => (
+                <li key={feat}>
+                  <span className="sub-dark-check">
+                    <Check size={11} strokeWidth={3} />
+                  </span>
+                  <span>{feat}</span>
+                </li>
+              ))}
+            </ul>
+          </Motion.div>
+        ))}
       </div>
 
       <div className="plans-bottom-pill-wrap">
@@ -568,25 +563,23 @@ const Home = () => (
               <ArrowRight size={15} />
             </a>
             <Link to="/bill" className="plan-btn-secondary">
-              <span>Sample A4 Invoice</span>
+              <span>Sample A5 Invoice</span>
             </Link>
           </div>
         </Motion.div>
 
         <div className="footer-grid">
           <div className="footer-brand-col">
-            <div className="minimal-nav-brand" style={{ marginBottom: '0.85rem' }}>
-              <Activity size={20} strokeWidth={2.25} className="teal-text" />
+            <div className="footer-brand-lockup">
+              <img src="/logo.png" alt="CareNexxa logo" className="footer-brand-logo" />
               <span>CareNexxa</span>
             </div>
             <p className="footer-tagline">
               Calm, dependable front-desk operations—from single-pass patient intake to printable INR invoices.
             </p>
-            <div className="footer-contact-mini">
-              <a href="mailto:work.piyushlandge@gmail.com">work.piyushlandge@gmail.com</a>
-              <span>·</span>
-              <a href="tel:+918767878004">+91 87 67 87 8004</a>
-            </div>
+            <p className="footer-address-line">
+              EON 44, 21st Floor, EON IT Park, Kharadi, Pune 411014
+            </p>
           </div>
 
           <div>
@@ -605,7 +598,7 @@ const Home = () => (
             <div className="footer-links">
               <a href="#services" className="footer-link">Patient Registry</a>
               <a href="#services" className="footer-link">Visit Scheduling</a>
-              <Link to="/bill" className="footer-link">Sample A4 Invoice</Link>
+              <Link to="/bill" className="footer-link">Sample A5 Invoice</Link>
               <a href="#contact" className="footer-link">Contact Sales</a>
             </div>
           </div>
@@ -615,7 +608,7 @@ const Home = () => (
             <ul className="footer-standards">
               <li>Hospital-scoped workspaces</li>
               <li>IST (Asia/Kolkata) scheduling</li>
-              <li>INR (₹) A4 print invoices</li>
+              <li>INR (₹) A5 print invoices</li>
               <li>Role-based pilot access</li>
             </ul>
           </div>

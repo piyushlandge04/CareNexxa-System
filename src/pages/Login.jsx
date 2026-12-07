@@ -2,96 +2,96 @@ import React, { useState } from 'react';
 import { motion as Motion } from 'framer-motion';
 import { Link, useNavigate } from 'react-router-dom';
 import {
+  AlertCircle,
   ArrowLeft,
-  ArrowRight,
-  Building2,
+  Check,
+  CheckCircle2,
   Eye,
   EyeOff,
-  Lock,
-  Mail,
-  AlertCircle,
-  CheckCircle2,
 } from 'lucide-react';
-
-const PORTAL_STEPS = [
-  {
-    num: '1',
-    title: 'Hospital Sign In',
-    desc: 'Access your isolated clinic workspace',
-    active: true,
-  },
-  {
-    num: '2',
-    title: 'Front Desk & Queue',
-    desc: 'Register patients & manage waiting list',
-    active: false,
-  },
-  {
-    num: '3',
-    title: 'Doctor & INR Bills',
-    desc: 'Consultations & printable A4 invoices',
-    active: false,
-  },
-];
 
 const SESSION_KEY = 'carenexxa_hospital_session';
 const ACCOUNTS_KEY = 'carenexxa_hospital_accounts';
 
-const DEMO_ACCOUNT = {
-  hospitalName: 'City Care Hospital',
-  email: 'admin@citycarehospital.com',
-  password: 'PiyushAdmin@2026!',
-};
+const PORTAL_STEPS = [
+  {
+    num: '1',
+    title: 'Register your account',
+    active: true,
+  },
+  {
+    num: '2',
+    title: 'Set up your clinic profile',
+    active: false,
+  },
+  {
+    num: '3',
+    title: 'Activate your workspace',
+    active: false,
+  },
+];
 
 const getRegisteredAccounts = () => {
   try {
-    const raw = sessionStorage.getItem(ACCOUNTS_KEY);
-    const saved = raw ? JSON.parse(raw) : [];
-    return [DEMO_ACCOUNT, ...saved.filter((acc) => acc.email !== DEMO_ACCOUNT.email)];
+    const raw = localStorage.getItem(ACCOUNTS_KEY);
+    return raw ? JSON.parse(raw) : [];
   } catch {
-    return [DEMO_ACCOUNT];
+    return [];
   }
 };
 
-const Login = () => {
+const Login = ({ initialMode = 'signup' }) => {
   const navigate = useNavigate();
-  const [mode, setMode] = useState('login');
+  const [mode, setMode] = useState(initialMode);
+  const [phone, setPhone] = useState('');
   const [hospitalName, setHospitalName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
 
+  const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+
   const switchMode = (nextMode) => {
     setMode(nextMode);
     setFeedback({ type: '', text: '' });
   };
 
-  const startSession = (account, authMode) => {
+  const startSession = (account, authMode, destination = '/account') => {
     sessionStorage.setItem(
       SESSION_KEY,
       JSON.stringify({
         email: account.email,
         hospitalName: account.hospitalName,
+        phone: account.phone || '',
+        verified: account.verified !== false,
+        subscriptionStatus: account.subscriptionStatus || 'Unsubscribed',
         mode: authMode,
         signedInAt: new Date().toISOString(),
       })
     );
-    navigate('/hospital');
+    navigate(destination);
   };
 
   const handleSubmit = (e) => {
     e.preventDefault();
     const trimmedEmail = email.trim().toLowerCase();
     const trimmedHospital = hospitalName.trim();
+    const trimmedPhone = phone.trim();
 
-    if (mode === 'signup' && trimmedHospital.length < 2) {
-      setFeedback({ type: 'error', text: 'Please enter your hospital or clinic name.' });
-      return;
+    if (mode === 'signup') {
+      if (!/^\d{10}$/.test(trimmedPhone)) {
+        setFeedback({ type: 'error', text: 'Please enter a valid 10-digit phone number.' });
+        return;
+      }
+      if (trimmedHospital.length < 2) {
+        setFeedback({ type: 'error', text: 'Please enter your hospital or clinic name.' });
+        return;
+      }
     }
 
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
-      setFeedback({ type: 'error', text: 'Please enter a valid hospital email address.' });
+      setFeedback({ type: 'error', text: 'Please enter a valid email address.' });
       return;
     }
 
@@ -103,24 +103,31 @@ const Login = () => {
     const accounts = getRegisteredAccounts();
 
     if (mode === 'login') {
+      if (accounts.length === 0) {
+        setFeedback({
+          type: 'error',
+          text: 'No hospital account registered yet. Click "Join Us" below to create your account first.',
+        });
+        return;
+      }
       const matched = accounts.find(
         (acc) => acc.email.toLowerCase() === trimmedEmail && acc.password === password
       );
       if (!matched) {
         setFeedback({
           type: 'error',
-          text: 'Strict Login: Invalid hospital email or password.',
+          text: 'Invalid hospital email or password.',
         });
         return;
       }
-      startSession(matched, 'strict-login');
+      startSession(matched, 'strict-login', matched.verified === false ? '/verify' : '/account');
       return;
     }
 
     if (accounts.some((acc) => acc.email.toLowerCase() === trimmedEmail)) {
       setFeedback({
         type: 'error',
-        text: 'This hospital email is already registered. Switch to Login.',
+        text: 'This email is already registered. Please log in.',
       });
       return;
     }
@@ -128,66 +135,64 @@ const Login = () => {
     const newAccount = {
       hospitalName: trimmedHospital,
       email: trimmedEmail,
+      phone: trimmedPhone,
       password,
+      verified: false,
+      subscriptionStatus: 'Unsubscribed',
     };
-    sessionStorage.setItem(
+    localStorage.setItem(
       ACCOUNTS_KEY,
-      JSON.stringify([...accounts.filter((a) => a.email !== DEMO_ACCOUNT.email), newAccount])
+      JSON.stringify([...accounts, newAccount])
     );
-    startSession(newAccount, 'signup');
-  };
-
-  const handleGoogleSignUp = () => {
-    setFeedback({
-      type: 'info',
-      text: 'Google sign-up is unavailable in Strict Login mode. Please use your hospital email and password, or create an account via Sign Up.',
-    });
+    startSession(newAccount, 'signup', '/verify');
   };
 
   return (
-    <div className="split-login-shell">
+    <div className="ref-auth-shell">
       <Motion.div
-        initial={{ opacity: 0, y: 18, scale: 0.99 }}
+        initial={{ opacity: 0, y: 16, scale: 0.99 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-        className={`split-login-container ${mode === 'signup' ? 'is-signup' : ''}`}
+        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+        className={`ref-auth-card ${mode === 'login' ? 'is-login' : ''}`}
       >
-        {/* Left Gradient Panel */}
-        <div className="split-login-visual">
-          <div className="split-login-visual-top">
-            <Link to="/" className="split-login-brand">
-              <img src="/logo.png" alt="CareNexxa logo" className="split-login-logo" />
+        {/* Left Visual Card */}
+        <div className="ref-auth-visual">
+          <div className="ref-auth-visual-top">
+            <Link to="/" className="ref-auth-brand">
+              <img src="/logo.png" alt="CareNexxa logo" className="ref-auth-logo" />
               <span>CareNexxa</span>
             </Link>
-            <Link to="/" className="split-login-back">
-              <ArrowLeft size={15} />
+            <Link to="/" className="ref-auth-home">
+              <ArrowLeft size={14} />
               <span>Home</span>
             </Link>
           </div>
 
           <Motion.div
-            key={`hero-${mode}`}
-            initial={{ opacity: 0, y: 10 }}
+            key={mode}
+            initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
-            className="split-login-hero"
+            transition={{ duration: 0.25 }}
+            className="ref-auth-hero"
           >
-            <h2>{mode === 'login' ? 'Manage Your Clinic' : 'Launch Your Workspace'}</h2>
+            <span className="ref-auth-pill">
+              {mode === 'signup' ? 'Join Us to Build' : 'Hospital Portal'}
+            </span>
+            <h2>{mode === 'signup' ? 'Start your Journey' : 'Welcome Back'}</h2>
             <p>
-              {mode === 'login'
-                ? 'Sign in to coordinate front-desk intake, waiting lists, doctor visits, and INR billing.'
-                : 'Create your hospital-scoped workspace for patient intake, doctor scheduling, and INR billing.'}
+              {mode === 'signup'
+                ? 'Follow these simple steps to set up your account.'
+                : 'Sign in with your hospital email and password to continue.'}
             </p>
 
-            <div className="split-login-steps">
+            <div className="ref-auth-steps">
               {PORTAL_STEPS.map((step) => (
                 <div
                   key={step.num}
-                  className={`split-step-card ${step.active ? 'active' : ''}`}
+                  className={`ref-step-box ${step.active ? 'active' : ''}`}
                 >
-                  <span className="split-step-num">{step.num}</span>
+                  <span className="ref-step-circle">{step.num}</span>
                   <strong>{step.title}</strong>
-                  <span>{step.desc}</span>
                 </div>
               ))}
             </div>
@@ -195,193 +200,154 @@ const Login = () => {
         </div>
 
         {/* Right Form Panel */}
-        <div className="split-login-form-pane">
-          <div className="split-login-form-inner">
-            <div className="split-auth-tabs" role="tablist" aria-label="Authentication mode">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === 'login'}
-                className={`split-auth-tab ${mode === 'login' ? 'active' : ''}`}
-                onClick={() => switchMode('login')}
-              >
-                {mode === 'login' && (
-                  <Motion.span
-                    layoutId="auth-tab-pill"
-                    className="split-auth-tab-pill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  />
-                )}
-                <span className="split-auth-tab-label">Login</span>
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === 'signup'}
-                className={`split-auth-tab ${mode === 'signup' ? 'active' : ''}`}
-                onClick={() => switchMode('signup')}
-              >
-                {mode === 'signup' && (
-                  <Motion.span
-                    layoutId="auth-tab-pill"
-                    className="split-auth-tab-pill"
-                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                  />
-                )}
-                <span className="split-auth-tab-label">Sign Up</span>
-              </button>
-            </div>
+        <div className="ref-auth-form-pane">
+          <Motion.div
+            key={`form-${mode}`}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.25 }}
+            className="ref-auth-form-inner"
+          >
+            <h1 className="ref-auth-title">
+              {mode === 'signup' ? 'Join Us' : 'Log In'}
+            </h1>
 
-            <Motion.div
-              key={mode}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
-            >
-                <span className="split-form-eyebrow">
-                  {mode === 'login' ? 'Secure Staff Access' : 'New Workspace'}
-                </span>
-                <h1 className="split-login-heading">
-                  {mode === 'login' ? 'Hospital Login' : 'Hospital Sign Up'}
-                </h1>
-                <p className="split-login-sub">
-                  {mode === 'login'
-                    ? 'Enter your hospital email and password to continue.'
-                    : 'Create your hospital workspace account in seconds.'}
-                </p>
+            <form onSubmit={handleSubmit} className="ref-auth-form" noValidate>
+              {mode === 'signup' && (
+                <>
+                  <div className="ref-field">
+                    <label htmlFor="ref-phone">Phone number</label>
+                    <div className="ref-phone-input">
+                      <span className="ref-phone-prefix">🇮🇳 +91</span>
+                      <input
+                        id="ref-phone"
+                        type="tel"
+                        inputMode="numeric"
+                        maxLength={10}
+                        placeholder="9876543210"
+                        value={phone}
+                        onChange={(e) => {
+                          const digitsOnly = e.target.value.replace(/\D/g, '').slice(0, 10);
+                          setPhone(digitsOnly);
+                          if (feedback.text) setFeedback({ type: '', text: '' });
+                        }}
+                      />
+                    </div>
+                  </div>
 
-                <form onSubmit={handleSubmit} className="split-login-form" noValidate>
-                  {mode === 'signup' && (
-                    <div className="split-field">
-                      <label htmlFor="login-hospital">Hospital / Clinic Name</label>
-                      <div className="split-input-wrap">
-                        <Building2 size={16} className="split-input-icon" />
+                  <div className="ref-two-col">
+                    <div className="ref-field">
+                      <label htmlFor="ref-hospital">Hospital Name</label>
+                      <input
+                        id="ref-hospital"
+                        type="text"
+                        placeholder="Your Hospital Name"
+                        value={hospitalName}
+                        onChange={(e) => {
+                          setHospitalName(e.target.value);
+                          if (feedback.text) setFeedback({ type: '', text: '' });
+                        }}
+                      />
+                    </div>
+                    <div className="ref-field">
+                      <label htmlFor="ref-email">Hospital Email</label>
+                      <div className="ref-input-status">
                         <input
-                          id="login-hospital"
-                          type="text"
-                          placeholder="e.g. City Care Hospital"
-                          value={hospitalName}
+                          id="ref-email"
+                          type="email"
+                          placeholder="admin@clinic.com"
+                          value={email}
                           onChange={(e) => {
-                            setHospitalName(e.target.value);
+                            setEmail(e.target.value);
                             if (feedback.text) setFeedback({ type: '', text: '' });
                           }}
                         />
+                        {isEmailValid && <Check size={15} className="ref-valid-check" />}
                       </div>
                     </div>
-                  )}
-
-                  <div className="split-field">
-                    <label htmlFor="login-email">Hospital Email</label>
-                    <div className="split-input-wrap">
-                      <Mail size={16} className="split-input-icon" />
-                      <input
-                        id="login-email"
-                        type="email"
-                        placeholder="admin@hospital.com"
-                        value={email}
-                        onChange={(e) => {
-                          setEmail(e.target.value);
-                          if (feedback.text) setFeedback({ type: '', text: '' });
-                        }}
-                      />
-                    </div>
                   </div>
+                </>
+              )}
 
-                  <div className="split-field">
-                    <label htmlFor="login-password">Password</label>
-                    <div className="split-input-wrap split-password-wrap">
-                      <Lock size={16} className="split-input-icon" />
-                      <input
-                        id="login-password"
-                        type={showPassword ? 'text' : 'password'}
-                        placeholder="Enter your password"
-                        value={password}
-                        onChange={(e) => {
-                          setPassword(e.target.value);
-                          if (feedback.text) setFeedback({ type: '', text: '' });
-                        }}
-                      />
-                      <button
-                        type="button"
-                        className="split-eye-btn"
-                        onClick={() => setShowPassword((prev) => !prev)}
-                        aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      >
-                        {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                      </button>
-                    </div>
+              {mode === 'login' && (
+                <div className="ref-field">
+                  <label htmlFor="ref-login-email">Hospital Email</label>
+                  <div className="ref-input-status">
+                    <input
+                      id="ref-login-email"
+                      type="email"
+                      placeholder="admin@yourhospital.com"
+                      value={email}
+                      onChange={(e) => {
+                        setEmail(e.target.value);
+                        if (feedback.text) setFeedback({ type: '', text: '' });
+                      }}
+                    />
+                    {isEmailValid && <Check size={15} className="ref-valid-check" />}
                   </div>
+                </div>
+              )}
 
-                  {feedback.text && (
-                    <div className={`login-feedback ${feedback.type}`} role="alert">
-                      {feedback.type === 'error' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
-                      <span>{feedback.text}</span>
-                    </div>
-                  )}
-
-                  <button type="submit" className="split-submit-btn">
-                    <span>{mode === 'login' ? 'Login' : 'Create Account'}</span>
-                    <ArrowRight size={16} />
-                  </button>
-                </form>
-              </Motion.div>
-
-            <div className="split-or-divider">
-              <span>Or</span>
-            </div>
-
-            <button
-              type="button"
-              className="split-google-btn"
-              onClick={handleGoogleSignUp}
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true">
-                <path
-                  fill="#4285F4"
-                  d="M23.745 12.27c0-.7-.06-1.4-.19-2.07H12v4.51h6.6c-.29 1.52-1.14 2.82-2.4 3.68v3.05h3.88c2.27-2.09 3.665-5.17 3.665-9.17Z"
-                />
-                <path
-                  fill="#34A853"
-                  d="M12 24c3.24 0 5.95-1.08 7.93-2.91l-3.88-3.05c-1.08.72-2.45 1.16-4.05 1.16-3.12 0-5.77-2.11-6.72-4.96H1.29v3.14C3.26 21.3 7.31 24 12 24Z"
-                />
-                <path
-                  fill="#FBBC05"
-                  d="M5.28 14.24c-.24-.72-.38-1.49-.38-2.24s.14-1.52.38-2.24V6.62H1.29C.47 8.24 0 10.06 0 12s.47 3.76 1.29 5.38l3.99-3.14Z"
-                />
-                <path
-                  fill="#EA4335"
-                  d="M12 4.75c1.77 0 3.35.61 4.6 1.8l3.42-3.42C17.95 1.19 15.24 0 12 0 7.31 0 3.26 2.7 1.29 6.62l3.99 3.14c.95-2.85 3.6-4.96 6.72-4.96Z"
-                />
-              </svg>
-              <span>Sign up with Google</span>
-            </button>
-
-            <div className="split-login-footer">
-              {mode === 'login' ? (
-                <>
-                  <span>New clinic or hospital?</span>
+              <div className="ref-field">
+                <label htmlFor="ref-password">Password</label>
+                <div className="ref-input-status">
+                  <input
+                    id="ref-password"
+                    type={showPassword ? 'text' : 'password'}
+                    placeholder="••••••••••••"
+                    value={password}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (feedback.text) setFeedback({ type: '', text: '' });
+                    }}
+                  />
                   <button
                     type="button"
-                    className="split-inline-switch"
-                    onClick={() => switchMode('signup')}
+                    className="ref-eye-btn"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                   >
-                    Sign Up
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              {feedback.text && (
+                <div className={`login-feedback ${feedback.type}`} role="alert">
+                  {feedback.type === 'error' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
+                  <span>{feedback.text}</span>
+                </div>
+              )}
+
+              <button type="submit" className="ref-continue-btn">
+                {mode === 'signup' ? 'Continue' : 'Log In'}
+              </button>
+            </form>
+
+            <div className="ref-switch-line">
+              {mode === 'signup' ? (
+                <>
+                  <span>Already have an account?</span>
+                  <button type="button" onClick={() => switchMode('login')}>
+                    Log in
                   </button>
                 </>
               ) : (
                 <>
-                  <span>Already have an account?</span>
-                  <button
-                    type="button"
-                    className="split-inline-switch"
-                    onClick={() => switchMode('login')}
-                  >
-                    Login
+                  <span>Don&apos;t have an account?</span>
+                  <button type="button" onClick={() => switchMode('signup')}>
+                    Join Us
                   </button>
                 </>
               )}
             </div>
-          </div>
+
+            <p className="ref-legal-note">
+              By signing up I confirm that I carefully read and agree to the CareNexxa{' '}
+              <Link to="/#contact">Privacy Policy</Link> and{' '}
+              <Link to="/#contact">Terms of Service</Link>.
+            </p>
+          </Motion.div>
         </div>
       </Motion.div>
     </div>

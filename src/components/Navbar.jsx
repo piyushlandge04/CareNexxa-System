@@ -14,9 +14,7 @@ const NAV_LINKS = [
 const HIDDEN_ROUTES = [
   '/bill',
   '/hospital/bill',
-  '/hospital/desk',
-  '/hospital/doctor',
-  '/hospital/admin',
+  '/onboarding',
   '/login',
   '/hospital',
 ];
@@ -28,7 +26,15 @@ const Navbar = () => {
   const [menuOpenPath, setMenuOpenPath] = useState(null);
   const [isScrolled, setIsScrolled] = useState(false);
 
-  const isHidden = HIDDEN_ROUTES.includes(location.pathname);
+  const isHidden =
+    location.pathname === '/bill' ||
+    location.pathname === '/login' ||
+    location.pathname === '/register' ||
+    location.pathname === '/verify' ||
+    location.pathname === '/onboarding' ||
+    location.pathname.startsWith('/hospital') ||
+    location.pathname.startsWith('/account') ||
+    location.pathname.startsWith('/workspace');
   const isMobileMenuOpen = menuOpenPath === location.pathname;
 
   const toggleMobileMenu = () => {
