@@ -13,6 +13,15 @@ import {
 const SESSION_KEY = 'carenexxa_hospital_session';
 const ACCOUNTS_KEY = 'carenexxa_hospital_accounts';
 
+const DEFAULT_DEMO_ACCOUNT = {
+  hospitalName: 'CareNexxa Demo Clinic',
+  email: 'Piyushlandge@gmail.com',
+  phone: '9876543210',
+  password: 'PiyushAdmin@2026!',
+  verified: true,
+  subscriptionStatus: 'Unsubscribed',
+};
+
 const PORTAL_STEPS = [
   {
     num: '1',
@@ -34,9 +43,19 @@ const PORTAL_STEPS = [
 const getRegisteredAccounts = () => {
   try {
     const raw = localStorage.getItem(ACCOUNTS_KEY);
-    return raw ? JSON.parse(raw) : [];
+    const parsed = raw ? JSON.parse(raw) : [];
+    const accounts = Array.isArray(parsed) ? parsed : [];
+    const hasDefaultDemo = accounts.some(
+      (acc) => acc.email?.toLowerCase() === DEFAULT_DEMO_ACCOUNT.email.toLowerCase()
+    );
+    if (!hasDefaultDemo) {
+      const seeded = [DEFAULT_DEMO_ACCOUNT, ...accounts];
+      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(seeded));
+      return seeded;
+    }
+    return accounts;
   } catch {
-    return [];
+    return [DEFAULT_DEMO_ACCOUNT];
   }
 };
 
