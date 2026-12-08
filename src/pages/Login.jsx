@@ -9,9 +9,14 @@ import {
   Eye,
   EyeOff,
 } from 'lucide-react';
-
-const SESSION_KEY = 'carenexxa_hospital_session';
-const ACCOUNTS_KEY = 'carenexxa_hospital_accounts';
+import { isSupabaseConfigured } from '../lib/supabaseClient';
+import {
+  registerAccountInTable,
+  signInWithSupabase,
+  signUpWithSupabase,
+  verifyLoginInTable,
+} from '../lib/supabaseSync';
+import { ACCOUNTS_KEY, SESSION_KEY } from '../store/clinicStore';
 
 const DEFAULT_DEMO_ACCOUNT = {
   hospitalName: 'CareNexxa Demo Clinic',
@@ -67,6 +72,7 @@ const Login = ({ initialMode = 'signup' }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', text: '' });
 
   const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
@@ -81,6 +87,9 @@ const Login = ({ initialMode = 'signup' }) => {
       SESSION_KEY,
       JSON.stringify({
         email: account.email,
+        tenantId: account.tenantId || account.email.toLowerCase(),
+        supabaseUserId: account.supabaseUserId || null,
+        supabasePendingOtp: Boolean(account.supabasePendingOtp),
         hospitalName: account.hospitalName,
         phone: account.phone || '',
         verified: account.verified !== false,
@@ -92,8 +101,9 @@ const Login = ({ initialMode = 'signup' }) => {
     navigate(destination);
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
+    if (submitting) return;
     const trimmedEmail = email.trim().toLowerCase();
     const trimmedHospital = hospitalName.trim();
     const trimmedPhone = phone.trim();
@@ -120,50 +130,173 @@ const Login = ({ initialMode = 'signup' }) => {
     }
 
     const accounts = getRegisteredAccounts();
+    setSubmitting(true);
 
-    if (mode === 'login') {
-      if (accounts.length === 0) {
+    try {
+      if (mode === 'login') {
+        const localMatch = accounts.find(
+          (acc) => acc.email.toLowerCase() === trimmedEmail && acc.password === password
+        );
+
+        if (isSupabaseConfigured) {
+          const sbRes = await signInWithSupabase({ email: trimmedEmail, password });
+          if (sbRes.user && sbRes.session) {
+            const meta = sbRes.user.user_metadata || {};
+            const accountRecord = {
+              ...(localMatch || {}),
+              email: sbRes.user.email || trimmedEmail,
+              tenantId: (sbRes.user.email || trimmedEmail).toLowerCase(),
+              supabaseUserId: sbRes.user.id,
+              hospitalName:
+                localMatch?.hospitalName || meta.hospital_name || 'CareNexxa Clinic',
+              phone: localMatch?.phone || meta.phone || '',
+              password,
+              verified: true,
+              subscriptionStatus: localMatch?.subscriptionStatus || 'Unsubscribed',
+            };
+            const mergedAccounts = localMatch
+              ? accounts.map((a) =>
+                  a.email.toLowerCase() === trimmedEmail ? accountRecord : a
+                )
+              : [...accounts, accountRecord];
+            localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(mergedAccounts));
+            startSession(accountRecord, 'supabase-login', '/account');
+            return;
+          }
+
+          const tableRes = await verifyLoginInTable({ email: trimmedEmail, password });
+          if (tableRes.account) {
+            const row = tableRes.account;
+            const accountRecord = {
+              ...(localMatch || {}),
+              id: row.id,
+              email: row.email,
+              tenantId: row.email.toLowerCase(),
+              hospitalName: row.hospital_name,
+              phone: row.phone || '',
+              password,
+              verified: Boolean(row.verified),
+              subscriptionStatus: row.subscription_status || 'Unsubscribed',
+              planId: row.plan_id || 'essential',
+            };
+            const mergedAccounts = localMatch
+              ? accounts.map((a) =>
+                  a.email.toLowerCase() === trimmedEmail ? accountRecord : a
+                )
+              : [...accounts, accountRecord];
+            localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(mergedAccounts));
+            startSession(
+              accountRecord,
+              'table-login',
+              accountRecord.verified === false ? '/verify' : '/account'
+            );
+            return;
+          }
+
+          if (localMatch) {
+            startSession(
+              localMatch,
+              'strict-login',
+              localMatch.verified === false ? '/verify' : '/account'
+            );
+            return;
+          }
+
+          setFeedback({
+            type: 'error',
+            text: sbRes.error?.message || 'Invalid hospital email or password.',
+          });
+          return;
+        }
+
+        if (!localMatch) {
+          setFeedback({
+            type: 'error',
+            text: 'Invalid hospital email or password.',
+          });
+          return;
+        }
+        startSession(
+          localMatch,
+          'strict-login',
+          localMatch.verified === false ? '/verify' : '/account'
+        );
+        return;
+      }
+
+      // Signup mode
+      if (isSupabaseConfigured) {
+        const tableSignUp = await registerAccountInTable({
+          email: trimmedEmail,
+          password,
+          hospitalName: trimmedHospital,
+          phone: trimmedPhone,
+        });
+
+        if (tableSignUp.error && !tableSignUp.missingTable) {
+          setFeedback({ type: 'error', text: tableSignUp.error.message });
+          return;
+        }
+
+        const sbSignUp = await signUpWithSupabase({
+          email: trimmedEmail,
+          password,
+          hospitalName: trimmedHospital,
+          phone: trimmedPhone,
+        });
+
+        if (sbSignUp.error && !tableSignUp.account) {
+          setFeedback({ type: 'error', text: sbSignUp.error.message });
+          return;
+        }
+
+        const newAccount = {
+          id: tableSignUp.account?.id || null,
+          hospitalName: trimmedHospital,
+          email: trimmedEmail,
+          tenantId: trimmedEmail,
+          supabaseUserId: sbSignUp.user?.id || null,
+          supabasePendingOtp: Boolean(sbSignUp.emailConfirmationRequired),
+          phone: trimmedPhone,
+          password,
+          verified: Boolean(sbSignUp.session),
+          subscriptionStatus: 'Unsubscribed',
+        };
+        const nextAccounts = [
+          ...accounts.filter((acc) => acc.email.toLowerCase() !== trimmedEmail),
+          newAccount,
+        ];
+        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(nextAccounts));
+        startSession(
+          newAccount,
+          'supabase-signup',
+          sbSignUp.emailConfirmationRequired ? '/verify' : '/account'
+        );
+        return;
+      }
+
+      if (accounts.some((acc) => acc.email.toLowerCase() === trimmedEmail)) {
         setFeedback({
           type: 'error',
-          text: 'No hospital account registered yet. Click "Join Us" below to create your account first.',
+          text: 'This email is already registered. Please log in.',
         });
         return;
       }
-      const matched = accounts.find(
-        (acc) => acc.email.toLowerCase() === trimmedEmail && acc.password === password
-      );
-      if (!matched) {
-        setFeedback({
-          type: 'error',
-          text: 'Invalid hospital email or password.',
-        });
-        return;
-      }
-      startSession(matched, 'strict-login', matched.verified === false ? '/verify' : '/account');
-      return;
-    }
 
-    if (accounts.some((acc) => acc.email.toLowerCase() === trimmedEmail)) {
-      setFeedback({
-        type: 'error',
-        text: 'This email is already registered. Please log in.',
-      });
-      return;
+      const newAccount = {
+        hospitalName: trimmedHospital,
+        email: trimmedEmail,
+        tenantId: trimmedEmail,
+        phone: trimmedPhone,
+        password,
+        verified: false,
+        subscriptionStatus: 'Unsubscribed',
+      };
+      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify([...accounts, newAccount]));
+      startSession(newAccount, 'signup', '/verify');
+    } finally {
+      setSubmitting(false);
     }
-
-    const newAccount = {
-      hospitalName: trimmedHospital,
-      email: trimmedEmail,
-      phone: trimmedPhone,
-      password,
-      verified: false,
-      subscriptionStatus: 'Unsubscribed',
-    };
-    localStorage.setItem(
-      ACCOUNTS_KEY,
-      JSON.stringify([...accounts, newAccount])
-    );
-    startSession(newAccount, 'signup', '/verify');
   };
 
   return (
@@ -338,8 +471,12 @@ const Login = ({ initialMode = 'signup' }) => {
                 </div>
               )}
 
-              <button type="submit" className="ref-continue-btn">
-                {mode === 'signup' ? 'Continue' : 'Log In'}
+              <button type="submit" className="ref-continue-btn" disabled={submitting}>
+                {submitting
+                  ? 'Please wait...'
+                  : mode === 'signup'
+                    ? 'Continue'
+                    : 'Log In'}
               </button>
             </form>
 

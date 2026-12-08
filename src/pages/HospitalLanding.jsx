@@ -44,11 +44,18 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
+import SubscriptionConfirmModal from '../components/SubscriptionConfirmModal';
+import {
+  hydrateClinicFromSupabase,
+  subscribeCloudSyncStatus,
+  updateAccountPasswordInTable,
+} from '../lib/supabaseSync';
 import {
   ACCOUNTS_KEY,
   PLAN_CATALOG,
   SESSION_KEY,
   appendAuditLog,
+  cacheTenantFromCloud,
   clearSession,
   computeInvoiceTotals,
   formatINRFromPaise,
@@ -139,6 +146,8 @@ const HospitalLanding = ({ section: propSection }) => {
   }));
 
   const [supportForm, setSupportForm] = useState({ subject: '', message: '' });
+  const [cloudStatus, setCloudStatus] = useState({ status: 'idle', message: '' });
+  const [confirmedReceipt, setConfirmedReceipt] = useState(null);
 
   useEffect(() => {
     document.title = 'CareNexxa — Customer Account Portal';
@@ -146,6 +155,24 @@ const HospitalLanding = ({ section: propSection }) => {
       document.title = 'CareNexxa — Modern Hospital Management';
     };
   }, []);
+
+  useEffect(() => subscribeCloudSyncStatus(setCloudStatus), []);
+
+  useEffect(() => {
+    let active = true;
+    const tenantId = data?.tenantId;
+    if (!tenantId) return undefined;
+    hydrateClinicFromSupabase(tenantId, data).then((merged) => {
+      if (!active || !merged) return;
+      cacheTenantFromCloud(merged.tenantId, merged);
+      setData(merged);
+    });
+    return () => {
+      active = false;
+    };
+    // Hydrate once on mount / tenant change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data?.tenantId]);
 
   const clinicAnalytics = useMemo(() => {
     if (!data) {
@@ -320,6 +347,19 @@ const HospitalLanding = ({ section: propSection }) => {
       type: 'success',
       text: `CareNexxa Essential is now Active until ${renewal}. You can now launch your clinic workspace.`,
     });
+
+    const verifiedPayment = updatedPayments[0];
+    const phoneDigits = String(
+      ownerForm.phone || clinicForm.phone || session.phone || ''
+    ).replace(/\D/g, '');
+    setConfirmedReceipt({
+      id: verifiedPayment.id,
+      amountPaise: verifiedPayment.amountPaise,
+      paidAt: new Date().toISOString(),
+      renewalDate: renewal,
+      accountName: ownerForm.ownerName || clinicName || session.email,
+      maskedRef: phoneDigits.slice(-4) || '9990',
+    });
   };
 
   const getPrimarySubCta = () => {
@@ -435,6 +475,11 @@ const HospitalLanding = ({ section: propSection }) => {
         );
         localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(nextAccs));
       }
+      updateAccountPasswordInTable({
+        email: session.email,
+        currentPassword: passwordForm.currentPassword,
+        newPassword: passwordForm.newPassword,
+      });
     } catch {
       setFeedback({ type: 'error', text: 'Could not update password.' });
       return;
@@ -598,6 +643,38 @@ const HospitalLanding = ({ section: propSection }) => {
           </div>
 
           <div className="portal-header-right">
+            {cloudStatus.status !== 'idle' && (
+              <span
+                title={cloudStatus.message || cloudStatus.status}
+                style={{
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  padding: '4px 10px',
+                  borderRadius: '999px',
+                  border: '1px solid #e2e8f0',
+                  background:
+                    cloudStatus.status === 'synced'
+                      ? '#ecfdf5'
+                      : cloudStatus.status === 'needs_schema' || cloudStatus.status === 'error'
+                        ? '#fef3c7'
+                        : '#f8fafc',
+                  color:
+                    cloudStatus.status === 'synced'
+                      ? '#047857'
+                      : cloudStatus.status === 'needs_schema' || cloudStatus.status === 'error'
+                        ? '#b45309'
+                        : '#475569',
+                }}
+              >
+                {cloudStatus.status === 'synced'
+                  ? 'Cloud Synced'
+                  : cloudStatus.status === 'syncing'
+                    ? 'Syncing...'
+                    : cloudStatus.status === 'needs_schema'
+                      ? 'Run schema.sql'
+                      : 'Local Mode'}
+              </span>
+            )}
             <div className="portal-dropdown-wrap">
               <button
                 type="button"
@@ -1352,6 +1429,12 @@ const HospitalLanding = ({ section: propSection }) => {
           )}
         </main>
       </div>
+
+      <SubscriptionConfirmModal
+        receipt={confirmedReceipt}
+        onClose={() => setConfirmedReceipt(null)}
+        onLaunchWorkspace={handleLaunchWorkspace}
+      />
     </div>
   );
 };

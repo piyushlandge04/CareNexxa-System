@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { ArrowRight, CheckCircle2, MailCheck, ShieldCheck } from 'lucide-react';
+import { markAccountVerifiedInTable, verifySupabaseOtp } from '../lib/supabaseSync';
 import {
   ACCOUNTS_KEY,
   appendAuditLog,
@@ -15,6 +16,7 @@ const AccountVerify = () => {
   const [session] = useState(() => getSession());
   const [code, setCode] = useState('');
   const [error, setError] = useState('');
+  const [verifying, setVerifying] = useState(false);
 
   useEffect(() => {
     document.title = 'CareNexxa — Verify Account';
@@ -31,38 +33,61 @@ const AccountVerify = () => {
     return <Navigate to="/account" replace />;
   }
 
-  const handleVerify = (e) => {
+  const handleVerify = async (e) => {
     e.preventDefault();
+    if (verifying) return;
     if (!/^\d{4,6}$/.test(code.trim())) {
-      setError('Enter the 6-digit verification code (e.g. 123456 for local verification).');
+      setError('Enter the 6-digit verification code from your email.');
       return;
     }
 
-    const updatedSession = { ...session, verified: true };
-    saveSession(updatedSession);
-
+    setVerifying(true);
     try {
-      const raw = localStorage.getItem(ACCOUNTS_KEY);
-      const accounts = raw ? JSON.parse(raw) : [];
-      const nextAccounts = accounts.map((a) =>
-        a.email.toLowerCase() === session.email.toLowerCase()
-          ? { ...a, verified: true }
-          : a
-      );
-      localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(nextAccounts));
-    } catch {
-      // ignore storage update issue
-    }
+      if (session.supabasePendingOtp) {
+        const res = await verifySupabaseOtp({
+          email: session.email,
+          token: code.trim(),
+        });
+        if (res.error) {
+          setError(res.error.message || 'Invalid verification code.');
+          return;
+        }
+      }
 
-    const tenant = loadTenantData(updatedSession);
-    if (tenant) {
-      saveTenantData(
-        tenant.tenantId,
-        appendAuditLog(tenant, session.email, 'ACCOUNT_VERIFIED', 'Email/mobile verified')
-      );
-    }
+      await markAccountVerifiedInTable(session.email);
 
-    navigate('/account', { replace: true });
+      const updatedSession = {
+        ...session,
+        verified: true,
+        supabasePendingOtp: false,
+      };
+      saveSession(updatedSession);
+
+      try {
+        const raw = localStorage.getItem(ACCOUNTS_KEY);
+        const accounts = raw ? JSON.parse(raw) : [];
+        const nextAccounts = accounts.map((a) =>
+          a.email.toLowerCase() === session.email.toLowerCase()
+            ? { ...a, verified: true, supabasePendingOtp: false }
+            : a
+        );
+        localStorage.setItem(ACCOUNTS_KEY, JSON.stringify(nextAccounts));
+      } catch {
+        // ignore storage update issue
+      }
+
+      const tenant = loadTenantData(updatedSession);
+      if (tenant) {
+        saveTenantData(
+          tenant.tenantId,
+          appendAuditLog(tenant, session.email, 'ACCOUNT_VERIFIED', 'Email/mobile verified')
+        );
+      }
+
+      navigate('/account', { replace: true });
+    } finally {
+      setVerifying(false);
+    }
   };
 
   return (
@@ -105,9 +130,14 @@ const AccountVerify = () => {
 
           {error && <div className="portal-alert error">{error}</div>}
 
-          <button type="submit" className="portal-btn-primary" style={{ width: '100%' }}>
+          <button
+            type="submit"
+            className="portal-btn-primary"
+            style={{ width: '100%' }}
+            disabled={verifying}
+          >
             <ShieldCheck size={16} />
-            <span>Verify &amp; Open Customer Portal</span>
+            <span>{verifying ? 'Verifying...' : 'Verify & Open Customer Portal'}</span>
             <ArrowRight size={15} />
           </button>
         </form>

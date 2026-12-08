@@ -7096,7 +7096,6 @@ h4,
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
-
   .print-content.a4-paper,
   .rx-print-sheet.a4-paper {
     width: 210mm !important;
@@ -7107,4 +7106,246 @@ h4,
     -webkit-print-color-adjust: exact !important;
     print-color-adjust: exact !important;
   }
+}
+
+/* Subscription Confirmation Ticket Modal */
+.sub-ticket-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem 1rem;
+  background: rgba(241, 245, 249, 0.86);
+  backdrop-filter: blur(8px);
+  overflow-y: auto;
+}
+
+.sub-ticket-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  max-width: 372px;
+}
+
+.sub-ticket-card {
+  position: relative;
+  width: 100%;
+  background: #ffffff;
+  border-radius: 22px 22px 0 0;
+  padding: 2rem 1.75rem 1.75rem;
+  box-shadow:
+    0 24px 50px -16px rgba(15, 23, 42, 0.14),
+    0 4px 14px -4px rgba(15, 23, 42, 0.06);
+}
+
+.sub-ticket-celebrate {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 54px;
+  margin-bottom: 0.65rem;
+}
+
+.sub-ticket-popper {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.sub-ticket-confetti {
+  position: absolute;
+  width: 7px;
+  height: 7px;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+.sub-ticket-head {
+  text-align: center;
+  margin-bottom: 1.35rem;
+}
+
+.sub-ticket-head h2 {
+  font-size: 1.45rem;
+  font-weight: 700;
+  color: #111827;
+  letter-spacing: -0.02em;
+  margin-bottom: 0.35rem;
+}
+
+.sub-ticket-head p {
+  font-size: 0.85rem;
+  line-height: 1.45;
+  color: #6b7280;
+}
+
+.sub-ticket-perforation {
+  position: relative;
+  display: flex;
+  align-items: center;
+  height: 22px;
+  margin: 0 -1.75rem 1.25rem;
+  padding: 0 1.75rem;
+}
+
+.sub-ticket-notch {
+  position: absolute;
+  top: 50%;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: rgba(241, 245, 249, 0.98);
+  transform: translateY(-50%);
+  box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+
+.sub-ticket-notch.left {
+  left: -11px;
+}
+
+.sub-ticket-notch.right {
+  right: -11px;
+}
+
+.sub-ticket-dashed {
+  display: block;
+  width: 100%;
+  border-top: 2px dashed #e5e7eb;
+}
+
+.sub-ticket-body {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.sub-ticket-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.sub-ticket-right {
+  text-align: right;
+}
+
+.sub-ticket-label {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: #9ca3af;
+  margin-bottom: 0.25rem;
+}
+
+.sub-ticket-value {
+  display: block;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.sub-ticket-datetime {
+  display: flex;
+  flex-direction: column;
+}
+
+.sub-ticket-account-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-radius: 14px;
+  background: #f5f6fa;
+}
+
+.sub-ticket-card-circles {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 30px;
+  height: 20px;
+  flex-shrink: 0;
+}
+
+.sub-ticket-card-circles .circle-left,
+.sub-ticket-card-circles .circle-right {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+}
+
+.sub-ticket-card-circles .circle-left {
+  background: #ea001b;
+}
+
+.sub-ticket-card-circles .circle-right {
+  background: #f79e1b;
+  margin-left: -7px;
+  opacity: 0.92;
+}
+
+.sub-ticket-account-meta strong {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #111827;
+}
+
+.sub-ticket-account-meta span {
+  display: block;
+  font-size: 0.74rem;
+  color: #6b7280;
+  margin-top: 0.1rem;
+}
+
+.sub-ticket-tear {
+  margin: 1.35rem -1.75rem 1.2rem;
+}
+
+.sub-ticket-barcode-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.sub-ticket-barcode {
+  width: 82%;
+  max-width: 240px;
+  height: 44px;
+  display: block;
+}
+
+.sub-ticket-barcode-num {
+  font-size: 0.66rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  color: #374151;
+}
+
+.sub-ticket-scallops {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -10px;
+  height: 10px;
+  background:
+    radial-gradient(circle at 12px 10px, transparent 8px, #ffffff 8.5px) repeat-x;
+  background-size: 24px 10px;
+}
+
+.sub-ticket-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  width: 100%;
+  margin-top: 0.35rem;
 }

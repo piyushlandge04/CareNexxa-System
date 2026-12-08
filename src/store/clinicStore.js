@@ -4,6 +4,8 @@
  *   integer-paise financial arithmetic, and cross-tab BroadcastChannel sync.
  */
 
+import { queueSupabaseSync, signOutSupabase } from '../lib/supabaseSync';
+
 export const SESSION_KEY = 'carenexxa_hospital_session';
 export const ACCOUNTS_KEY = 'carenexxa_hospital_accounts';
 export const TENANTS_INDEX_KEY = 'carenexxa_tenants_index';
@@ -180,6 +182,7 @@ export const saveSession = (sessionObj) => {
 
 export const clearSession = () => {
   sessionStorage.removeItem(SESSION_KEY);
+  signOutSupabase();
 };
 
 const getTenantStorageKey = (tenantId) => `carenexxa_tenant_${tenantId || 'default'}`;
@@ -272,11 +275,18 @@ export const loadTenantData = (session) => {
   return initial;
 };
 
-export const saveTenantData = (tenantId, data) => {
+export const saveTenantData = (tenantId, data, { skipCloud = false } = {}) => {
   const key = getTenantStorageKey(tenantId);
   localStorage.setItem(key, JSON.stringify(data));
   registerTenantInIndex(data);
   broadcastSync(tenantId);
+  if (!skipCloud) {
+    queueSupabaseSync(data);
+  }
+};
+
+export const cacheTenantFromCloud = (tenantId, data) => {
+  saveTenantData(tenantId, data, { skipCloud: true });
 };
 
 export const registerTenantInIndex = (data) => {

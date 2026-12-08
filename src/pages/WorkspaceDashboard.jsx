@@ -18,8 +18,10 @@ import {
   X,
   XCircle,
 } from 'lucide-react';
+import { hydrateClinicFromSupabase } from '../lib/supabaseSync';
 import {
   appendAuditLog,
+  cacheTenantFromCloud,
   clearSession,
   computeInvoiceTotals,
   formatINRFromPaise,
@@ -82,6 +84,22 @@ const WorkspaceDashboard = () => {
       document.title = 'CareNexxa — Modern Hospital Management';
     };
   }, []);
+
+  useEffect(() => {
+    let active = true;
+    const tenantId = data?.tenantId;
+    if (!tenantId) return undefined;
+    hydrateClinicFromSupabase(tenantId, data).then((merged) => {
+      if (!active || !merged) return;
+      cacheTenantFromCloud(merged.tenantId, merged);
+      setData(merged);
+    });
+    return () => {
+      active = false;
+    };
+    // Hydrate once on mount / tenant change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data?.tenantId]);
 
   const metrics = useMemo(() => {
     if (!data) {
