@@ -19,6 +19,11 @@ const HospitalLanding = lazy(() => import('./pages/HospitalLanding'));
 const HospitalOnboarding = lazy(() => import('./pages/HospitalOnboarding'));
 const WorkspaceDashboard = lazy(() => import('./pages/WorkspaceDashboard'));
 
+const getNavOffset = () => {
+  const headerEl = document.querySelector('.minimal-nav-header');
+  return headerEl ? Math.floor(headerEl.getBoundingClientRect().height) : 68;
+};
+
 const ScrollToTopOnRouteChange = () => {
   const { pathname, hash } = useLocation();
 
@@ -30,7 +35,8 @@ const ScrollToTopOnRouteChange = () => {
     const target = document.getElementById(hash.slice(1));
     if (target) {
       setTimeout(() => {
-        const top = target.getBoundingClientRect().top + window.scrollY - 76;
+        const navOffset = getNavOffset();
+        const top = Math.ceil(target.getBoundingClientRect().top + window.scrollY - navOffset);
         window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
       }, 60);
     }
@@ -64,7 +70,8 @@ const SmoothAnchorScroll = () => {
       const target = document.getElementById(id);
       if (target) {
         e.preventDefault();
-        const top = target.getBoundingClientRect().top + window.scrollY - 76;
+        const navOffset = getNavOffset();
+        const top = Math.ceil(target.getBoundingClientRect().top + window.scrollY - navOffset);
         window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
         window.history.pushState(null, '', `/#${id}`);
       }

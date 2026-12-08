@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Activity, Menu, X } from 'lucide-react';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
@@ -25,6 +25,7 @@ const Navbar = () => {
   const [activeSection, setActiveSection] = useState('home');
   const [menuOpenPath, setMenuOpenPath] = useState(null);
   const [isScrolled, setIsScrolled] = useState(false);
+  const programmaticScrollUntilRef = useRef(0);
 
   const isHidden =
     location.pathname === '/bill' ||
@@ -48,18 +49,25 @@ const Navbar = () => {
       const scrollY = window.scrollY;
       setIsScrolled(scrollY > 16);
 
+      if (Date.now() < programmaticScrollUntilRef.current) {
+        return;
+      }
+
       if (scrollY < 120) {
         setActiveSection('home');
         return;
       }
 
-      const viewportFocus = 180;
+      const headerEl = document.querySelector('.minimal-nav-header');
+      const navHeight = headerEl ? Math.floor(headerEl.getBoundingClientRect().height) : 68;
+      const viewportFocus = navHeight + 16;
+
       for (let i = NAV_LINKS.length - 1; i >= 0; i -= 1) {
         const { sectionId } = NAV_LINKS[i];
         const el = document.getElementById(sectionId);
         if (el) {
           const rect = el.getBoundingClientRect();
-          if (rect.top <= viewportFocus && rect.bottom >= 80) {
+          if (rect.top <= viewportFocus && rect.bottom > navHeight + 16) {
             setActiveSection(sectionId);
             return;
           }
@@ -85,6 +93,7 @@ const Navbar = () => {
   if (isHidden) return null;
 
   const scrollToSection = (sectionId) => {
+    programmaticScrollUntilRef.current = Date.now() + 650;
     if (sectionId === 'home') {
       window.scrollTo({ top: 0, behavior: 'smooth' });
       window.history.replaceState(null, '', '/');
@@ -94,8 +103,9 @@ const Navbar = () => {
 
     const element = document.getElementById(sectionId);
     if (element) {
-      const navOffset = 76;
-      const top = element.getBoundingClientRect().top + window.scrollY - navOffset;
+      const headerEl = document.querySelector('.minimal-nav-header');
+      const navOffset = headerEl ? Math.floor(headerEl.getBoundingClientRect().height) : 68;
+      const top = Math.ceil(element.getBoundingClientRect().top + window.scrollY - navOffset);
       window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
       window.history.pushState(null, '', `/#${sectionId}`);
       setActiveSection(sectionId);

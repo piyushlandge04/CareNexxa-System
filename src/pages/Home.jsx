@@ -1,5 +1,5 @@
 import React, { useState, useRef } from 'react';
-import { motion as Motion, useScroll, useTransform } from 'framer-motion';
+import { motion as Motion, useScroll, useSpring, useTransform } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import {
   Activity,
@@ -18,7 +18,7 @@ import {
 } from 'lucide-react';
 
 const EASE_OUT = [0.16, 1, 0.3, 1];
-const VIEWPORT = { once: true, amount: 0.16 };
+const VIEWPORT = { once: false, amount: 0.14 };
 
 const HeroSection = () => {
   const heroRef = useRef(null);
@@ -102,77 +102,104 @@ const WORKFLOW_PILLARS = [
   },
 ];
 
-const AboutSection = () => (
-  <section id="about" className="site-section site-section-alt about-window" style={{ scrollMarginTop: '68px' }}>
-    <div className="site-container">
-      <div className="about-grid">
-        <Motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, margin: '-60px' }}
-          transition={{ duration: 0.55, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <span className="section-eyebrow">Why CareNexxa</span>
-          <h2 className="section-title">
-            Built for Daily <br />
-            <span className="teal-text">Clinic Operations.</span>
-          </h2>
-          <p className="section-lead" style={{ marginBottom: '2rem' }}>
-            CareNexxa replaces scattered spreadsheets and paper registers with one clinic-first SaaS workspace—cutting daily workload while tracking revenue and clinic analysis.
-          </p>
+const AboutSection = () => {
+  const aboutRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: aboutRef,
+    offset: ['start end', 'end start'],
+  });
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 120, damping: 22, mass: 0.4 });
+  const copyParallaxY = useTransform(smoothProgress, [0, 0.5, 1], [60, 0, -50]);
+  const copyOpacity = useTransform(smoothProgress, [0, 0.22, 0.82, 1], [0.25, 1, 1, 0.55]);
+  const pillarParallaxY = useTransform(smoothProgress, [0, 0.5, 1], [85, 0, -65]);
+  const pillarScale = useTransform(smoothProgress, [0, 0.3, 0.75, 1], [0.92, 1, 1, 0.96]);
 
-          <div className="about-feature-list">
-            <div className="about-feature-item">
-              <div className="icon-chip">
-                <ShieldCheck size={20} />
-              </div>
-              <div>
-                <h3 className="about-feature-title">Clinic-Scoped Workspaces</h3>
-                <p className="about-feature-desc">
-                  Each clinic operates in its own isolated workspace built to simplify daily doctor and OPD workflows.
-                </p>
-              </div>
-            </div>
+  return (
+    <section ref={aboutRef} id="about" className="site-section site-section-alt about-window" style={{ scrollMarginTop: '68px' }}>
+      <div className="site-container">
+        <div className="about-grid">
+          <Motion.div
+            style={{ y: copyParallaxY, opacity: copyOpacity }}
+            initial={{ opacity: 0, x: -36 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={VIEWPORT}
+            transition={{ duration: 0.65, ease: EASE_OUT }}
+          >
+            <span className="section-eyebrow">Why CareNexxa</span>
+            <h2 className="section-title">
+              Built for Daily <br />
+              <span className="teal-text">Clinic Operations.</span>
+            </h2>
+            <p className="section-lead" style={{ marginBottom: '2rem' }}>
+              CareNexxa replaces scattered spreadsheets and paper registers with one clinic-first SaaS workspace—cutting daily workload while tracking revenue and clinic analysis.
+            </p>
 
-            <div className="about-feature-item">
-              <div className="icon-chip">
-                <Cpu size={20} />
-              </div>
-              <div>
-                <h3 className="about-feature-title">Revenue &amp; Clinic Analysis</h3>
-                <p className="about-feature-desc">
-                  Track daily collections, pending balances, clinic expenses, and net cash surplus in real time.
-                </p>
-              </div>
-            </div>
-          </div>
-        </Motion.div>
-
-        <div className="pillar-grid">
-          {WORKFLOW_PILLARS.map((item, idx) => (
-            <Motion.div
-              key={item.step}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={VIEWPORT}
-              transition={{ duration: 0.48, delay: idx * 0.07, ease: EASE_OUT }}
-              className="minimal-card pillar-card"
-            >
-              <div className="pillar-card-top">
+            <div className="about-feature-list">
+              <Motion.div
+                initial={{ opacity: 0, x: -32 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={VIEWPORT}
+                transition={{ duration: 0.55, delay: 0.12, ease: EASE_OUT }}
+                className="about-feature-item"
+              >
                 <div className="icon-chip">
-                  <item.icon size={18} />
+                  <ShieldCheck size={20} />
                 </div>
-                <span className="pillar-step">{item.step}</span>
-              </div>
-              <h3 className="pillar-title">{item.title}</h3>
-              <p className="pillar-desc">{item.desc}</p>
-            </Motion.div>
-          ))}
+                <div>
+                  <h3 className="about-feature-title">Clinic-Scoped Workspaces</h3>
+                  <p className="about-feature-desc">
+                    Each clinic operates in its own isolated workspace built to simplify daily doctor and OPD workflows.
+                  </p>
+                </div>
+              </Motion.div>
+
+              <Motion.div
+                initial={{ opacity: 0, x: -32 }}
+                whileInView={{ opacity: 1, x: 0 }}
+                viewport={VIEWPORT}
+                transition={{ duration: 0.55, delay: 0.22, ease: EASE_OUT }}
+                className="about-feature-item"
+              >
+                <div className="icon-chip">
+                  <Cpu size={20} />
+                </div>
+                <div>
+                  <h3 className="about-feature-title">Revenue &amp; Clinic Analysis</h3>
+                  <p className="about-feature-desc">
+                    Track daily collections, pending balances, clinic expenses, and net cash surplus in real time.
+                  </p>
+                </div>
+              </Motion.div>
+            </div>
+          </Motion.div>
+
+          <Motion.div className="pillar-grid" style={{ y: pillarParallaxY, scale: pillarScale }}>
+            {WORKFLOW_PILLARS.map((item, idx) => (
+              <Motion.div
+                key={item.step}
+                initial={{ opacity: 0, y: 42, scale: 0.9 }}
+                whileInView={{ opacity: 1, y: 0, scale: 1 }}
+                whileHover={{ y: -6, scale: 1.02 }}
+                viewport={VIEWPORT}
+                transition={{ duration: 0.58, delay: idx * 0.1, ease: EASE_OUT }}
+                className="minimal-card pillar-card"
+              >
+                <div className="pillar-card-top">
+                  <div className="icon-chip">
+                    <item.icon size={18} />
+                  </div>
+                  <span className="pillar-step">{item.step}</span>
+                </div>
+                <h3 className="pillar-title">{item.title}</h3>
+                <p className="pillar-desc">{item.desc}</p>
+              </Motion.div>
+            ))}
+          </Motion.div>
         </div>
       </div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};
 
 const SERVICE_ITEMS = [
   {
@@ -205,56 +232,70 @@ const SERVICE_ITEMS = [
   },
 ];
 
-const Services = () => (
-  <section id="services" className="site-section services-window" style={{ scrollMarginTop: '68px' }}>
-    <div className="site-container">
-      <Motion.div
-        initial={{ opacity: 0, y: 18 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={VIEWPORT}
-        transition={{ duration: 0.5, ease: EASE_OUT }}
-        className="section-header"
-      >
-        <span className="section-eyebrow">Platform Modules</span>
-        <h2 className="section-title">Everything Your Front Desk Needs</h2>
-        <p className="section-lead">
-          Modular SaaS workflows designed for Indian clinics—fast to learn, accurate under pressure, and ready to print.
-        </p>
-      </Motion.div>
+const Services = () => {
+  const servicesRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: servicesRef,
+    offset: ['start end', 'end start'],
+  });
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 120, damping: 22, mass: 0.4 });
+  const headerParallaxY = useTransform(smoothProgress, [0, 0.5, 1], [36, 0, -28]);
+  const cardsParallaxY = useTransform(smoothProgress, [0, 0.5, 1], [76, 0, -56]);
+  const cardsOpacity = useTransform(smoothProgress, [0, 0.22, 0.85, 1], [0.25, 1, 1, 0.55]);
 
-      <div className="cards-grid-4">
-        {SERVICE_ITEMS.map((service, idx) => (
-          <Motion.div
-            key={service.title}
-            initial={{ opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, margin: '-40px' }}
-            transition={{ duration: 0.45, delay: idx * 0.06 }}
-            className="minimal-card service-card"
-          >
-            <div className="icon-chip" style={{ marginBottom: '1.25rem' }}>
-              <service.icon size={20} />
-            </div>
-            <h3 className="service-title">{service.title}</h3>
-            <p className="service-desc">{service.desc}</p>
+  return (
+    <section ref={servicesRef} id="services" className="site-section services-window" style={{ scrollMarginTop: '68px' }}>
+      <div className="site-container">
+        <Motion.div
+          style={{ y: headerParallaxY }}
+          initial={{ opacity: 0, y: 32 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={VIEWPORT}
+          transition={{ duration: 0.6, ease: EASE_OUT }}
+          className="section-header"
+        >
+          <span className="section-eyebrow">Platform Modules</span>
+          <h2 className="section-title">Everything Your Front Desk Needs</h2>
+          <p className="section-lead">
+            Modular SaaS workflows designed for Indian clinics—fast to learn, accurate under pressure, and ready to print.
+          </p>
+        </Motion.div>
 
-            {service.to.startsWith('#') ? (
-              <a href={service.to} className="card-action-link">
-                <span>{service.cta}</span>
-                <ArrowRight size={15} />
-              </a>
-            ) : (
-              <Link to={service.to} className="card-action-link">
-                <span>{service.cta}</span>
-                <ArrowRight size={15} />
-              </Link>
-            )}
-          </Motion.div>
-        ))}
+        <Motion.div className="cards-grid-4" style={{ y: cardsParallaxY, opacity: cardsOpacity }}>
+          {SERVICE_ITEMS.map((service, idx) => (
+            <Motion.div
+              key={service.title}
+              initial={{ opacity: 0, y: 52, scale: 0.9 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              whileHover={{ y: -6, scale: 1.02 }}
+              viewport={VIEWPORT}
+              transition={{ duration: 0.58, delay: idx * 0.11, ease: EASE_OUT }}
+              className="minimal-card service-card"
+            >
+              <div className="icon-chip" style={{ marginBottom: '1.25rem' }}>
+                <service.icon size={20} />
+              </div>
+              <h3 className="service-title">{service.title}</h3>
+              <p className="service-desc">{service.desc}</p>
+
+              {service.to.startsWith('#') ? (
+                <a href={service.to} className="card-action-link">
+                  <span>{service.cta}</span>
+                  <ArrowRight size={15} />
+                </a>
+              ) : (
+                <Link to={service.to} className="card-action-link">
+                  <span>{service.cta}</span>
+                  <ArrowRight size={15} />
+                </Link>
+              )}
+            </Motion.div>
+          ))}
+        </Motion.div>
       </div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};
 
 const PLANS = [
   {
@@ -275,94 +316,124 @@ const PLANS = [
   },
 ];
 
-const PlansSection = () => (
-  <section id="plans" className="plans-showcase-section" style={{ scrollMarginTop: '68px' }}>
-    <div className="plans-showcase-bg" aria-hidden="true" />
-    <div className="site-container" style={{ position: 'relative', zIndex: 1 }}>
+const PlansSection = () => {
+  const plansRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: plansRef,
+    offset: ['start end', 'end start'],
+  });
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 120, damping: 22, mass: 0.4 });
+  const bgParallaxY = useTransform(smoothProgress, [0, 1], [-65, 65]);
+  const bgScale = useTransform(smoothProgress, [0, 0.5, 1], [0.95, 1.06, 0.98]);
+  const cardParallaxY = useTransform(smoothProgress, [0, 0.5, 1], [68, 0, -52]);
+  const cardScale = useTransform(smoothProgress, [0, 0.32, 0.75, 1], [0.9, 1, 1, 0.95]);
+
+  return (
+    <section ref={plansRef} id="plans" className="plans-showcase-section" style={{ scrollMarginTop: '68px' }}>
       <Motion.div
-        initial={{ opacity: 0, y: 18 }}
-        whileInView={{ opacity: 1, y: 0 }}
-        viewport={VIEWPORT}
-        transition={{ duration: 0.5, ease: EASE_OUT }}
-        className="section-header"
-      >
-        <span className="section-eyebrow">Simple, Transparent Pricing</span>
-        <h2 className="section-title" style={{ fontSize: 'clamp(2rem, 3.6vw, 2.85rem)' }}>
-          One Plan for Your Clinic
-        </h2>
-        <p className="section-lead">
-          Register your clinic account for free, then activate CareNexxa Essential at ₹999/month for daily OPD, prescriptions, and INR billing.
-        </p>
-      </Motion.div>
+        className="plans-showcase-bg"
+        style={{ y: bgParallaxY, scale: bgScale }}
+        aria-hidden="true"
+      />
+      <div className="site-container" style={{ position: 'relative', zIndex: 1 }}>
+        <Motion.div
+          initial={{ opacity: 0, y: 30 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={VIEWPORT}
+          transition={{ duration: 0.58, ease: EASE_OUT }}
+          className="section-header"
+        >
+          <span className="section-eyebrow">Simple, Transparent Pricing</span>
+          <h2 className="section-title" style={{ fontSize: 'clamp(2rem, 3.6vw, 2.85rem)' }}>
+            One Plan for Your Clinic
+          </h2>
+          <p className="section-lead">
+            Register your clinic account for free, then activate CareNexxa Essential at ₹999/month for daily OPD, prescriptions, and INR billing.
+          </p>
+        </Motion.div>
 
-      <div className="plans-grid single">
-        {PLANS.map((plan, idx) => (
-          <Motion.div
-            key={plan.name}
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={VIEWPORT}
-            transition={{ duration: 0.45, delay: idx * 0.08, ease: EASE_OUT }}
-            className="sub-dark-card"
-            style={{ maxWidth: '420px', margin: '0 auto' }}
-          >
-            <div className="sub-dark-glow" aria-hidden="true" />
-            <div className="sub-dark-top">
-              <div className="sub-dark-icon">
-                <img src="/logo.png" alt="CareNexxa" />
+        <Motion.div className="plans-grid single" style={{ y: cardParallaxY, scale: cardScale }}>
+          {PLANS.map((plan, idx) => (
+            <Motion.div
+              key={plan.name}
+              initial={{ opacity: 0, y: 48, scale: 0.9 }}
+              whileInView={{ opacity: 1, y: 0, scale: 1 }}
+              whileHover={{ y: -6, scale: 1.015 }}
+              viewport={VIEWPORT}
+              transition={{ duration: 0.62, delay: idx * 0.08, ease: EASE_OUT }}
+              className="sub-dark-card"
+              style={{ maxWidth: '420px', margin: '0 auto' }}
+            >
+              <div className="sub-dark-glow" aria-hidden="true" />
+              <div className="sub-dark-top">
+                <div className="sub-dark-icon">
+                  <img src="/logo.png" alt="CareNexxa" />
+                </div>
+                <span className="sub-dark-pill">Most popular</span>
               </div>
-              <span className="sub-dark-pill">Most popular</span>
-            </div>
 
-            <h3 className="sub-dark-title">CareNexxa {plan.name}</h3>
-            <p className="sub-dark-desc">{plan.desc}</p>
+              <h3 className="sub-dark-title">CareNexxa {plan.name}</h3>
+              <p className="sub-dark-desc">{plan.desc}</p>
 
-            <div className="sub-dark-price">
-              <strong>{plan.price}</strong>
-              {plan.period && <span>{plan.period.replace(' ', '')}</span>}
-            </div>
-
-            <Link to="/register" className="sub-dark-cta" style={{ display: 'block', textAlign: 'center' }}>
-              Get Started — {plan.price}/month
-            </Link>
-
-            <div className="sub-dark-meta">
-              <div>
-                <Users size={15} />
-                <span><strong>1</strong> doctor seat available</span>
+              <div className="sub-dark-price">
+                <strong>{plan.price}</strong>
+                {plan.period && <span>{plan.period.replace(' ', '')}</span>}
               </div>
-              <div>
-                <ShieldCheck size={15} />
-                <span><strong>1</strong> isolated clinic workspace</span>
+
+              <Link to="/register" className="sub-dark-cta" style={{ display: 'block', textAlign: 'center' }}>
+                Get Started — {plan.price}/month
+              </Link>
+
+              <div className="sub-dark-meta">
+                <div>
+                  <Users size={15} />
+                  <span><strong>1</strong> doctor seat available</span>
+                </div>
+                <div>
+                  <ShieldCheck size={15} />
+                  <span><strong>1</strong> isolated clinic workspace</span>
+                </div>
               </div>
-            </div>
 
-            <div className="sub-dark-divider">
-              <span>INCLUDED FEATURES</span>
-            </div>
+              <div className="sub-dark-divider">
+                <span>INCLUDED FEATURES</span>
+              </div>
 
-            <ul className="sub-dark-features">
-              {plan.features.map((feat) => (
-                <li key={feat}>
-                  <span className="sub-dark-check">
-                    <Check size={11} strokeWidth={3} />
-                  </span>
-                  <span>{feat}</span>
-                </li>
-              ))}
-            </ul>
-          </Motion.div>
-        ))}
+              <ul className="sub-dark-features">
+                {plan.features.map((feat, featIdx) => (
+                  <Motion.li
+                    key={feat}
+                    initial={{ opacity: 0, x: -10 }}
+                    whileInView={{ opacity: 1, x: 0 }}
+                    viewport={VIEWPORT}
+                    transition={{ duration: 0.35, delay: 0.14 + featIdx * 0.05, ease: EASE_OUT }}
+                  >
+                    <span className="sub-dark-check">
+                      <Check size={11} strokeWidth={3} />
+                    </span>
+                    <span>{feat}</span>
+                  </Motion.li>
+                ))}
+              </ul>
+            </Motion.div>
+          ))}
+        </Motion.div>
+
+        <Motion.div
+          initial={{ opacity: 0, y: 14 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={VIEWPORT}
+          transition={{ duration: 0.45, delay: 0.18, ease: EASE_OUT }}
+          className="plans-bottom-pill-wrap"
+        >
+          <a href="#contact" className="plans-bottom-pill">
+            Questions about hospital rollout? Talk to us
+          </a>
+        </Motion.div>
       </div>
-
-      <div className="plans-bottom-pill-wrap">
-        <a href="#contact" className="plans-bottom-pill">
-          Questions about hospital rollout? Talk to us
-        </a>
-      </div>
-    </div>
-  </section>
-);
+    </section>
+  );
+};
 
 const CONTACT_ITEMS = [
   {
@@ -384,6 +455,14 @@ const CONTACT_ITEMS = [
 ];
 
 const ContactSection = () => {
+  const contactRef = useRef(null);
+  const { scrollYProgress } = useScroll({
+    target: contactRef,
+    offset: ['start end', 'end start'],
+  });
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 120, damping: 22, mass: 0.4 });
+  const leftParallaxY = useTransform(smoothProgress, [0, 0.5, 1], [44, 0, -32]);
+  const formParallaxY = useTransform(smoothProgress, [0, 0.5, 1], [76, 0, -52]);
   const [form, setForm] = useState({ name: '', email: '', phone: '', message: '' });
   const [status, setStatus] = useState({ type: '', text: '' });
 
@@ -415,15 +494,16 @@ const ContactSection = () => {
   };
 
   return (
-    <section id="contact" className="site-section" style={{ scrollMarginTop: '80px' }}>
+    <section ref={contactRef} id="contact" className="site-section contact-window" style={{ scrollMarginTop: '68px' }}>
       <div className="site-container">
         <div className="support-contact-grid">
           {/* Left Column: Heading + Bottom-Aligned Contact Info */}
           <Motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            style={{ y: leftParallaxY }}
+            initial={{ opacity: 0, x: -42 }}
+            whileInView={{ opacity: 1, x: 0 }}
             viewport={VIEWPORT}
-            transition={{ duration: 0.55, ease: EASE_OUT }}
+            transition={{ duration: 0.62, ease: EASE_OUT }}
             className="support-contact-left"
           >
             <div>
@@ -437,29 +517,34 @@ const ContactSection = () => {
             </div>
 
             <div className="support-contact-list">
-              {CONTACT_ITEMS.map((item) => (
-                <a
+              {CONTACT_ITEMS.map((item, idx) => (
+                <Motion.a
                   key={item.val}
                   href={item.href}
                   target={item.external ? '_blank' : undefined}
                   rel={item.external ? 'noopener noreferrer' : undefined}
+                  initial={{ opacity: 0, x: -24 }}
+                  whileInView={{ opacity: 1, x: 0 }}
+                  viewport={VIEWPORT}
+                  transition={{ duration: 0.48, delay: 0.12 + idx * 0.08, ease: EASE_OUT }}
                   className="support-contact-row"
                 >
                   <span className="support-contact-icon">
                     <item.icon size={16} strokeWidth={2} />
                   </span>
                   <span>{item.val}</span>
-                </a>
+                </Motion.a>
               ))}
             </div>
           </Motion.div>
 
           {/* Right Column: Soft Gray Card with White Inputs */}
           <Motion.div
-            initial={{ opacity: 0, y: 22 }}
-            whileInView={{ opacity: 1, y: 0 }}
+            style={{ y: formParallaxY }}
+            initial={{ opacity: 0, x: 42, scale: 0.94 }}
+            whileInView={{ opacity: 1, x: 0, scale: 1 }}
             viewport={VIEWPORT}
-            transition={{ duration: 0.55, delay: 0.08, ease: EASE_OUT }}
+            transition={{ duration: 0.62, delay: 0.1, ease: EASE_OUT }}
             className="support-form-card"
           >
             <form onSubmit={handleSubmit} className="support-form" noValidate>
@@ -536,35 +621,48 @@ const ContactSection = () => {
   );
 };
 
-const Home = () => (
-  <Motion.main initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-    <HeroSection />
-    <AboutSection />
-    <Services />
-    <PlansSection />
-    <ContactSection />
+const FooterSection = () => {
+  const [subEmail, setSubEmail] = useState('');
+  const [subNotice, setSubNotice] = useState({ type: '', text: '' });
 
+  const handleSubscribe = (e) => {
+    e.preventDefault();
+    const cleaned = subEmail.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleaned)) {
+      setSubNotice({ type: 'error', text: 'Enter a valid clinic email address.' });
+      return;
+    }
+    setSubEmail('');
+    setSubNotice({
+      type: 'success',
+      text: `Updates queued for ${cleaned}. Reach us anytime at work.piyushlandge@gmail.com.`,
+    });
+  };
+
+  return (
     <footer className="site-footer">
       <div className="site-container">
         <Motion.div
-          initial={{ opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
+          initial={{ opacity: 0, y: 36, scale: 0.96 }}
+          whileInView={{ opacity: 1, y: 0, scale: 1 }}
           viewport={VIEWPORT}
-          transition={{ duration: 0.5, ease: EASE_OUT }}
+          transition={{ duration: 0.6, ease: EASE_OUT }}
           className="footer-cta-banner"
         >
-          <div>
-            <h3>Ready to modernize your hospital front desk?</h3>
-            <p>Streamline patient registration, doctor scheduling, and printable INR billing in one SaaS workspace.</p>
-          </div>
-          <div className="footer-cta-actions">
-            <a href="#contact" className="plan-btn-primary">
-              <span>Book Demo</span>
-              <ArrowRight size={15} />
-            </a>
-            <Link to="/bill" className="plan-btn-secondary">
-              <span>Sample A5 Invoice</span>
-            </Link>
+          <div className="footer-cta-glow" aria-hidden="true" />
+          <div className="footer-cta-content">
+            <h2>
+              Ready to take your clinic <br />
+              to the next level?
+            </h2>
+            <p>
+              Get started today and run your front desk, OPD, and INR billing with confidence.
+            </p>
+            <div className="footer-cta-actions">
+              <Link to="/register" className="footer-pill-btn">
+                Get Started
+              </Link>
+            </div>
           </div>
         </Motion.div>
 
@@ -575,42 +673,86 @@ const Home = () => (
               <span>CareNexxa</span>
             </div>
             <p className="footer-tagline">
-              Calm, dependable front-desk operations—from single-pass patient intake to printable INR invoices.
-            </p>
-            <p className="footer-address-line">
-              EON 44, 21st Floor, EON IT Park, Kharadi, Pune 411014
+              Empowering clinics with calm front-desk workflows and reliable INR billing solutions.
             </p>
           </div>
 
           <div>
-            <h4 className="footer-heading">Navigation</h4>
+            <h4 className="footer-heading">SITE MAP</h4>
             <div className="footer-links">
               <a href="#home" className="footer-link">Home</a>
               <a href="#about" className="footer-link">About</a>
               <a href="#services" className="footer-link">Services</a>
               <a href="#plans" className="footer-link">Plans</a>
-              <a href="#contact" className="footer-link">Contact</a>
+              <Link to="/login" className="footer-link">Clinic Portal</Link>
             </div>
           </div>
 
           <div>
-            <h4 className="footer-heading">Platform</h4>
+            <h4 className="footer-heading">RESOURCES</h4>
             <div className="footer-links">
-              <a href="#services" className="footer-link">Patient Registry</a>
-              <a href="#services" className="footer-link">Visit Scheduling</a>
               <Link to="/bill" className="footer-link">Sample A5 Invoice</Link>
-              <a href="#contact" className="footer-link">Contact Sales</a>
+              <a href="#contact" className="footer-link">Contact Us</a>
+              <Link to="/register" className="footer-link">Register Clinic</Link>
+              <Link to="/login" className="footer-link">Customer Login</Link>
             </div>
           </div>
 
-          <div>
-            <h4 className="footer-heading">Platform Standards</h4>
-            <ul className="footer-standards">
-              <li>Hospital-scoped workspaces</li>
-              <li>IST (Asia/Kolkata) scheduling</li>
-              <li>INR (₹) A5 print invoices</li>
-              <li>Role-based pilot access</li>
-            </ul>
+          <div className="footer-join-col">
+            <h4 className="footer-heading">JOIN US</h4>
+            <div className="footer-social-row">
+              <a
+                href="mailto:work.piyushlandge@gmail.com"
+                className="footer-social-btn"
+                aria-label="Email CareNexxa"
+              >
+                <Mail size={15} />
+              </a>
+              <a
+                href="tel:+918767878004"
+                className="footer-social-btn"
+                aria-label="Call CareNexxa"
+              >
+                <Phone size={15} />
+              </a>
+              <a
+                href="https://maps.app.goo.gl/hwGqrgYc5XPKnFdJ6"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="footer-social-btn"
+                aria-label="CareNexxa Office Map"
+              >
+                <MapPin size={15} />
+              </a>
+              <a
+                href="#contact"
+                className="footer-social-btn"
+                aria-label="Book CareNexxa Demo"
+              >
+                <Activity size={15} />
+              </a>
+            </div>
+
+            <form onSubmit={handleSubscribe} className="footer-subscribe-form" noValidate>
+              <input
+                type="email"
+                placeholder="Enter your email"
+                value={subEmail}
+                onChange={(e) => {
+                  setSubEmail(e.target.value);
+                  if (subNotice.text) setSubNotice({ type: '', text: '' });
+                }}
+                aria-label="Email address for CareNexxa updates"
+              />
+              <button type="submit" className="footer-subscribe-btn">
+                Subscribe
+              </button>
+            </form>
+            {subNotice.text && (
+              <p className={`footer-sub-note ${subNotice.type}`}>
+                {subNotice.text}
+              </p>
+            )}
           </div>
         </div>
 
@@ -620,6 +762,17 @@ const Home = () => (
         </div>
       </div>
     </footer>
+  );
+};
+
+const Home = () => (
+  <Motion.main initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <HeroSection />
+    <AboutSection />
+    <Services />
+    <PlansSection />
+    <ContactSection />
+    <FooterSection />
   </Motion.main>
 );
 
