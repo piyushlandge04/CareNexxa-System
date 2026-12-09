@@ -13,6 +13,7 @@ create table if not exists public.clinic_accounts (
   verified boolean not null default false,
   subscription_status text not null default 'Unsubscribed',
   plan_id text not null default 'essential',
+  last_login_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -157,7 +158,8 @@ create or replace function public.register_clinic_account(
   p_email text,
   p_password text,
   p_hospital_name text,
-  p_phone text default null
+  p_phone text default null,
+  p_plan_id text default 'essential'
 )
 returns table (
   id uuid,
@@ -175,9 +177,10 @@ as $$
 declare
   v_email text := lower(trim(coalesce(p_email, '')));
   v_hospital text := trim(coalesce(p_hospital_name, ''));
+  v_plan text := coalesce(nullif(trim(coalesce(p_plan_id, '')), ''), 'essential');
 begin
-  if v_email = '' or length(coalesce(p_password, '')) < 6 or length(v_hospital) < 2 then
-    raise exception 'Valid email, hospital name, and 6+ character password are required.';
+  if v_email = '' or length(coalesce(p_password, '')) < 8 or length(v_hospital) < 2 then
+    raise exception 'Valid email, clinic name, and 8+ character password are required.';
   end if;
 
   if exists (select 1 from public.clinic_accounts a where lower(a.email) = v_email) then
@@ -201,7 +204,7 @@ begin
     nullif(trim(coalesce(p_phone, '')), ''),
     false,
     'Unsubscribed',
-    'essential'
+    v_plan
   )
   returning
     clinic_accounts.id,
@@ -227,23 +230,25 @@ returns table (
   subscription_status text,
   plan_id text
 )
-language sql
-stable
+language plpgsql
 security definer
 set search_path = public, extensions
 as $$
-  select
+begin
+  return query
+  update public.clinic_accounts a
+  set last_login_at = now()
+  where lower(a.email) = lower(trim(coalesce(p_email, '')))
+    and a.password_hash = crypt(coalesce(p_password, ''), a.password_hash)
+  returning
     a.id,
     a.email,
     a.hospital_name,
     a.phone,
     a.verified,
     a.subscription_status,
-    a.plan_id
-  from public.clinic_accounts a
-  where lower(a.email) = lower(trim(coalesce(p_email, '')))
-    and a.password_hash = crypt(coalesce(p_password, ''), a.password_hash)
-  limit 1;
+    a.plan_id;
+end;
 $$;
 
 create or replace function public.mark_clinic_account_verified(p_email text)
@@ -283,27 +288,6 @@ begin
   return found;
 end;
 $$;
-
--- Seed default account (password hashed via bcrypt)
-insert into public.clinic_accounts (
-  email,
-  password_hash,
-  hospital_name,
-  phone,
-  verified,
-  subscription_status,
-  plan_id
-)
-values (
-  'piyushlandge@gmail.com',
-  crypt('PiyushAdmin@2026!', gen_salt('bf')),
-  'CareNexxa Demo Clinic',
-  '9876543210',
-  true,
-  'Unsubscribed',
-  'essential'
-)
-on conflict (email) do nothing;
 
 -- Auto-create OWNER_DOCTOR membership on clinic insert
 create or replace function public.ensure_owner_membership()
@@ -360,7 +344,7 @@ alter table public.payments enable row level security;
 alter table public.audit_logs enable row level security;
 
 revoke all on table public.clinic_accounts from anon, authenticated;
-grant execute on function public.register_clinic_account(text, text, text, text) to anon, authenticated;
+grant execute on function public.register_clinic_account(text, text, text, text, text) to anon, authenticated;
 grant execute on function public.verify_clinic_login(text, text) to anon, authenticated;
 grant execute on function public.mark_clinic_account_verified(text) to anon, authenticated;
 grant execute on function public.update_clinic_account_password(text, text, text) to anon, authenticated;

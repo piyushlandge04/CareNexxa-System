@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Activity, Menu, X } from 'lucide-react';
 import { motion as Motion, AnimatePresence } from 'framer-motion';
+import { useAuth } from '../context/useAuth';
 
 const NAV_LINKS = [
   { name: 'Home', path: '/', hash: '', sectionId: 'home' },
@@ -11,31 +12,21 @@ const NAV_LINKS = [
   { name: 'Contact Us', path: '/', hash: '#contact', sectionId: 'contact' },
 ];
 
-const HIDDEN_ROUTES = [
-  '/bill',
-  '/hospital/bill',
-  '/onboarding',
-  '/login',
-  '/hospital',
-];
-
 const Navbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { isAuthenticated, signOut } = useAuth();
   const [activeSection, setActiveSection] = useState('home');
   const [menuOpenPath, setMenuOpenPath] = useState(null);
   const [isScrolled, setIsScrolled] = useState(false);
   const programmaticScrollUntilRef = useRef(0);
 
   const isHidden =
-    location.pathname === '/bill' ||
     location.pathname === '/login' ||
     location.pathname === '/register' ||
-    location.pathname === '/verify' ||
-    location.pathname === '/onboarding' ||
-    location.pathname.startsWith('/hospital') ||
-    location.pathname.startsWith('/account') ||
-    location.pathname.startsWith('/workspace');
+    location.pathname === '/signup' ||
+    location.pathname.startsWith('/dashboard') ||
+    location.pathname.startsWith('/account');
   const isMobileMenuOpen = menuOpenPath === location.pathname;
 
   const toggleMobileMenu = () => {
@@ -43,7 +34,7 @@ const Navbar = () => {
   };
 
   useEffect(() => {
-    if (isHidden) return;
+    if (isHidden) return undefined;
 
     const handleScroll = () => {
       const scrollY = window.scrollY;
@@ -163,16 +154,37 @@ const Navbar = () => {
           </div>
 
           <div className="minimal-nav-actions">
-            <Link to="/login" className="minimal-nav-login">
-              Login
-            </Link>
-            <a
-              href="#contact"
-              onClick={(e) => handleLinkClick(e, NAV_LINKS[4])}
-              className="minimal-nav-cta"
-            >
-              Book Demo
-            </a>
+            {isAuthenticated ? (
+              <>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await signOut();
+                    navigate('/');
+                  }}
+                  className="minimal-nav-login"
+                  style={{ border: 'none', background: 'transparent', cursor: 'pointer' }}
+                >
+                  Sign Out
+                </button>
+                <Link to="/dashboard" className="minimal-nav-cta">
+                  Portal
+                </Link>
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="minimal-nav-login">
+                  Login
+                </Link>
+                <a
+                  href="#contact"
+                  onClick={(e) => handleLinkClick(e, NAV_LINKS[4])}
+                  className="minimal-nav-cta"
+                >
+                  Book Demo
+                </a>
+              </>
+            )}
           </div>
 
           <button
@@ -214,20 +226,45 @@ const Navbar = () => {
               </div>
 
               <div className="minimal-mobile-actions">
-                <Link
-                  to="/login"
-                  onClick={() => setMenuOpenPath(null)}
-                  className="minimal-mobile-login"
-                >
-                  Login
-                </Link>
-                <a
-                  href="#contact"
-                  onClick={(e) => handleLinkClick(e, NAV_LINKS[4])}
-                  className="minimal-mobile-cta"
-                >
-                  Book Demo
-                </a>
+                {isAuthenticated ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        setMenuOpenPath(null);
+                        await signOut();
+                        navigate('/');
+                      }}
+                      className="minimal-mobile-login"
+                    >
+                      Sign Out
+                    </button>
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setMenuOpenPath(null)}
+                      className="minimal-mobile-cta"
+                    >
+                      Portal
+                    </Link>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/login"
+                      onClick={() => setMenuOpenPath(null)}
+                      className="minimal-mobile-login"
+                    >
+                      Login
+                    </Link>
+                    <a
+                      href="#contact"
+                      onClick={(e) => handleLinkClick(e, NAV_LINKS[4])}
+                      className="minimal-mobile-cta"
+                    >
+                      Book Demo
+                    </a>
+                  </>
+                )}
               </div>
             </Motion.div>
           )}

@@ -1,4 +1,4 @@
-import React, { Suspense, lazy, useState, useEffect } from 'react';
+import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, useLocation, Navigate } from 'react-router-dom';
 import { ChevronRight } from 'lucide-react';
 import {
@@ -10,14 +10,18 @@ import {
 } from 'framer-motion';
 
 import Navbar from './components/Navbar';
+import AuthSplitLayout from './components/AuthSplitLayout';
+import { ProtectedRoute, PublicOnlyRoute } from './components/ProtectedRoute';
+import { AuthProvider } from './context/AuthContext';
+import ClinicPortal from './pages/ClinicPortal';
 import Home from './pages/Home';
 
-const HospitalBill = lazy(() => import('./components/HospitalBill'));
-const Login = lazy(() => import('./pages/Login'));
-const AccountVerify = lazy(() => import('./pages/AccountVerify'));
-const HospitalLanding = lazy(() => import('./pages/HospitalLanding'));
-const HospitalOnboarding = lazy(() => import('./pages/HospitalOnboarding'));
-const WorkspaceDashboard = lazy(() => import('./pages/WorkspaceDashboard'));
+const isAuthRoute = (pathname) =>
+  pathname === '/login' ||
+  pathname === '/register' ||
+  pathname === '/signup' ||
+  pathname.startsWith('/dashboard') ||
+  pathname.startsWith('/account');
 
 const getNavOffset = () => {
   const headerEl = document.querySelector('.minimal-nav-header');
@@ -84,16 +88,6 @@ const SmoothAnchorScroll = () => {
   return null;
 };
 
-const isMarketingHidden = (pathname) =>
-  pathname === '/bill' ||
-  pathname === '/login' ||
-  pathname === '/register' ||
-  pathname === '/verify' ||
-  pathname === '/onboarding' ||
-  pathname.startsWith('/hospital') ||
-  pathname.startsWith('/account') ||
-  pathname.startsWith('/workspace');
-
 const ScrollProgressBar = () => {
   const location = useLocation();
   const { scrollYProgress } = useScroll();
@@ -103,7 +97,7 @@ const ScrollProgressBar = () => {
     restDelta: 0.001,
   });
 
-  if (isMarketingHidden(location.pathname)) return null;
+  if (isAuthRoute(location.pathname)) return null;
 
   return <Motion.div className="scroll-progress-bar no-print" style={{ scaleX }} aria-hidden="true" />;
 };
@@ -120,7 +114,7 @@ const BackToTop = () => {
     return () => window.removeEventListener('scroll', toggleVisibility);
   }, []);
 
-  if (isMarketingHidden(location.pathname)) return null;
+  if (isAuthRoute(location.pathname)) return null;
 
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -162,44 +156,62 @@ const BackToTop = () => {
   );
 };
 
-const RouteFallback = () => (
-  <div className="route-loading-fallback" role="status" aria-live="polite">
-    Loading CareNexxa...
-  </div>
-);
-
 function App() {
   return (
     <MotionConfig reducedMotion="user">
-      <Router>
-        <ScrollToTopOnRouteChange />
-        <SmoothAnchorScroll />
-        <ScrollProgressBar />
-        <Navbar />
-        <BackToTop />
-        <Suspense fallback={<RouteFallback />}>
+      <AuthProvider>
+        <Router>
+          <ScrollToTopOnRouteChange />
+          <SmoothAnchorScroll />
+          <ScrollProgressBar />
+          <Navbar />
+          <BackToTop />
           <Routes>
             <Route path="/" element={<Home key="home" />} />
-            <Route path="/register" element={<Login key="register" initialMode="signup" />} />
-            <Route path="/login" element={<Login key="login" initialMode="login" />} />
-            <Route path="/verify" element={<AccountVerify key="verify" />} />
-            <Route path="/account" element={<HospitalLanding key="account-overview" section="overview" />} />
-            <Route path="/account/profile" element={<HospitalLanding key="account-profile" section="profile" />} />
-            <Route path="/account/clinic" element={<HospitalLanding key="account-clinic" section="clinic" />} />
-            <Route path="/account/subscription" element={<HospitalLanding key="account-subscription" section="subscription" />} />
-            <Route path="/account/payments" element={<HospitalLanding key="account-payments" section="payments" />} />
-            <Route path="/account/settings" element={<HospitalLanding key="account-settings" section="settings" />} />
-            <Route path="/account/support" element={<HospitalLanding key="account-support" section="support" />} />
-            <Route path="/hospital" element={<Navigate to="/account" replace />} />
-            <Route path="/onboarding" element={<HospitalOnboarding key="onboarding" />} />
-            <Route path="/workspace/setup" element={<HospitalOnboarding key="workspace-setup" />} />
-            <Route path="/workspace/dashboard" element={<WorkspaceDashboard key="workspace-dashboard" />} />
-            <Route path="/hospital/bill" element={<HospitalBill key="hospital-bill" isWorkspaceBill />} />
-            <Route path="/bill" element={<HospitalBill key="bill" />} />
+            <Route
+              path="/login"
+              element={
+                <PublicOnlyRoute>
+                  <AuthSplitLayout />
+                </PublicOnlyRoute>
+              }
+            />
+            <Route
+              path="/register"
+              element={
+                <PublicOnlyRoute>
+                  <AuthSplitLayout />
+                </PublicOnlyRoute>
+              }
+            />
+            <Route
+              path="/signup"
+              element={
+                <PublicOnlyRoute>
+                  <AuthSplitLayout />
+                </PublicOnlyRoute>
+              }
+            />
+            <Route
+              path="/dashboard"
+              element={
+                <ProtectedRoute>
+                  <ClinicPortal />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/account"
+              element={
+                <ProtectedRoute>
+                  <ClinicPortal />
+                </ProtectedRoute>
+              }
+            />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
-        </Suspense>
-      </Router>
+        </Router>
+      </AuthProvider>
     </MotionConfig>
   );
 }
